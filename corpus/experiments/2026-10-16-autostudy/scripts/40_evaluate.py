@@ -71,13 +71,12 @@ def main():
 
     valid_lists = {
         "current": load(CORPUS_DIR / "words-valid.txt"),
-        "escolex-run": load(CORPUS_DIR / "2026-05-24-c5-escolex" / "words-valid.txt"),
+        "escolex-run": load(CORPUS_DIR / "experiments" / "2026-05-24-c5-escolex" / "words-valid.txt"),
         "experiment": load(S.ROOT / "output" / "words-valid.txt"),
     }
     answer_lists = {
         "current": load(CORPUS_DIR / "words-answer.txt"),
-        "escolex-run": load(CORPUS_DIR / "2026-05-24-c5-escolex" / "words-answer.txt"),
-        "experiment-auto": load(S.ROOT / "output" / "variants" / "auto" / "words-answer.txt"),
+        "escolex-run": load(CORPUS_DIR / "experiments" / "2026-05-24-c5-escolex" / "words-answer.txt"),
         "experiment": load(S.ROOT / "output" / "words-answer.txt"),
     }
     metrics = {"valid": {}, "answers": {}}

@@ -2270,6 +2270,7 @@ exulo
 exuma
 exume
 exumo
+facas
 faces
 facho
 facto
@@ -2366,7 +2367,6 @@ fazer
 fazes
 fazia
 façam
-faças
 fação
 febra
 febre

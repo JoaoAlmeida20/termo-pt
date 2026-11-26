@@ -1,25 +1,31 @@
 # Word-list experiment (2026-10)
 
 Self-contained experiment for better European-Portuguese (pt-PT) 5-letter lists:
-inputs, sources and outputs all live inside this folder; it does
+inputs, sources and outputs all live inside this folder; the scripts do
 **not** touch `corpus/words-*.txt` or `src/data/*.txt`.
 
-Researched autonomously by agent; technical report of the research, experiments and results is `REPORT.html` (open in a browser).
+**Status: promoted 2026-11-26** — revision 2's `output/words-*.txt` are the
+canonical lists (`corpus/words-*.txt`, `src/data/*.txt`), copied verbatim.
+
+Researched autonomously by agent, then revised. Technical reports (open in a browser):
+
+- `REPORT-2026-11-26.html` — **revision 2 (current)**: plurals accepted, LLM review
+  disabled, deterministic verb-form / proper-noun / foreign-loan rules, familiarity ≥ 2.75
+- `REPORT-2026-10-17.html` — revision 1 (original agent study; LLM review, no plurals)
 
 ## Outputs (`output/`)
 
 | file | what |
 |---|---|
-| `words-answer.txt` | **recommended answers** (1,692): rules + LLM review |
-| `words-valid.txt` | **recommended valid guesses** (6,973): one spelling per accent-stripped key |
-| `variants/no-fem/` | same, without feminine forms (obesa, tonta…) — 1,513 answers |
-| `variants/auto/` | rules only, no LLM review — 1,223 answers |
-| `variants/auto-strict/` | rules only, familiarity ≥ 3.5 — 837 answers |
+| `words-answer.txt` | **recommended answers** (1,795): rules only, familiarity ≥ 2.75, incl. 361 plurals |
+| `words-valid.txt` | **recommended valid guesses** (6,972): one spelling per accent-stripped key |
+| `variants/auto-strict/` | same rules, familiarity ≥ 3.5 — 1,050 answers |
 | `answers-scored.tsv` | answers ranked by EP familiarity, with shape and BR-lean flag |
-| `metrics.json`, `blind_ab.json`, `eval_br.txt` | evaluation results |
+| `metrics.json`, `eval_br.txt` | evaluation results |
+| `blind_ab.json` | revision-1 blind A/B (historical; judged plurals as bad, not re-run) |
 
 Same format as the canonical lists (one word per line, UTF-8, lowercase, accented),
-so promoting is a copy: `cp output/words-*.txt ../../` and `src/data/`.
+so promoting is a copy (see `corpus/README.md`).
 
 ## Pipeline
 
@@ -30,13 +36,18 @@ scripts/run_all.sh            rebuild everything (~1 min)
   hunspell_expand.py          unmunch Hunspell pt_PT / pt_BR (with Natura morphology)
   05_wiktionary.py            kaikki.org Wiktionary -> per-word tags
   10_features.py              join all sources -> work/features_c5.tsv
-  30_review_merge.py          merge LLM review batches -> eval/llm_review.tsv
   20_select.py                rules -> output/
   eval_br.py                  BR detector on gold + LanguageTool held-out pairs
   40_evaluate.py              coverage / leakage / collisions -> metrics.json
-  50_blind_score.py           blind A/B judgement -> blind_ab.json
+  (not run) 30_review_merge.py  merge frozen LLM review batches -> eval/llm_review.tsv
+  (not run) 50_blind_score.py   revision-1 blind A/B judgement -> blind_ab.json
 tests/app_compat.test.ts      lists vs the app's own accent logic (npx vitest run corpus/experiments/2026-10-16-autostudy/tests)
 ```
+
+`20_select.py` options: `--fam` (default 2.75), `--floor`, `--out DIR`,
+`--review eval/llm_review.tsv` (opt-in: re-applies the frozen LLM verdicts; run
+`30_review_merge.py` first), `--no-fem` (drop feminine forms from answers),
+`--no-preao`.
 
 Requirements: Python 3.11+, `pandas`+`openpyxl` (step 01 only), `spylls==0.1.7`.
 Scripts run with `python -P` (downloaded data is treated as untrusted).
@@ -52,6 +63,9 @@ LanguageTool `dialect_alternations.txt` (evaluation only).
 ## Evaluation data (`eval/`)
 
 - `gold_br.txt`, `gold_ep.txt`, `gold_neutral.txt` — small hand-made gold sets
+LLM artefacts are frozen outputs from revision 1 (prompts were not saved); the
+default pipeline doesn't use them.
+
 - `llm_batches/` — 10 × ~407-word LLM review batches (+ 25 cross-batch duplicates
   each for self-consistency) and `out_10.tsv` (4 words reviewed by hand)
 - `llm_review.tsv` — merged verdicts (keep/obscure/br/foreign/vulgar/inflected/proper/error + familiarity 1-5)

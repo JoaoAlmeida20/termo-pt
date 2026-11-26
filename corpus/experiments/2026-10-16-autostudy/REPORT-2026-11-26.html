@@ -1,0 +1,361 @@
+<title>Termo PT Word-List Study</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,650&family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: single reading column (~68ch) with wide tables/figures breaking out to 1040px; Wordle tiles as the recurring subject motif. */
+:root {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --fg: #16202b;
+  --muted: #56616e;
+  --faint: #8a94a0;
+  --rule: #dfe3e8;
+  --accent: #1f5fae;          /* azulejo cobalt */
+  --accent-soft: #e6eef8;
+  --tile-correct: #3f8f5a;
+  --tile-present: #c9a227;
+  --tile-absent: #7b838c;
+  --tile-ink: #ffffff;
+  --good: #2f7d4d;
+  --bad: #b3403a;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --code-bg: #eef1f5;
+  --display: "Literata", Georgia, "Times New Roman", serif;
+  --body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161d; --surface: #171e27; --fg: #e6eaef; --muted: #a3adb9; --faint: #7d8794;
+    --rule: #2a3440; --accent: #7fb0ec; --accent-soft: #1c2a3b;
+    --tile-correct: #4c9a66; --tile-present: #b8932a; --tile-absent: #5a636d; --tile-ink: #ffffff;
+    --good: #6cc08a; --bad: #e57f78; --series-1: #3987e5; --series-2: #d95926; --code-bg: #1d2530;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161d; --surface: #171e27; --fg: #e6eaef; --muted: #a3adb9; --faint: #7d8794;
+  --rule: #2a3440; --accent: #7fb0ec; --accent-soft: #1c2a3b;
+  --tile-correct: #4c9a66; --tile-present: #b8932a; --tile-absent: #5a636d; --tile-ink: #ffffff;
+  --good: #6cc08a; --bad: #e57f78; --series-1: #3987e5; --series-2: #d95926; --code-bg: #1d2530;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font: 16px/1.62 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+.page { max-width: 1040px; margin: 0 auto; }
+.prose { max-width: 70ch; }
+h1, h2, h3 { font-family: var(--display); font-weight: 650; line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 4.2vw, 2.9rem); letter-spacing: -0.01em; }
+h2 { font-size: 1.6rem; margin-top: 3.2rem; padding-top: 1.4rem; border-top: 1px solid var(--rule); }
+h3 { font-size: 1.15rem; margin-top: 1.9rem; }
+p, ul, ol { margin: 0.8rem 0 0; }
+li + li { margin-top: 0.3rem; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+code { background: var(--code-bg); padding: 0.08em 0.35em; border-radius: 3px; }
+.eyebrow { font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.lede { font-size: 1.12rem; color: var(--muted); max-width: 64ch; margin-top: 1rem; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 1.1rem; font-size: 0.85rem; color: var(--muted); }
+
+/* tiles motif */
+.tiles { display: inline-flex; gap: 4px; vertical-align: middle; }
+.tile {
+  width: 1.55em; height: 1.55em; display: inline-grid; place-items: center;
+  font: 700 0.78em/1 var(--body); text-transform: uppercase; color: var(--tile-ink);
+  background: var(--tile-absent); border-radius: 3px;
+}
+.tile.c { background: var(--tile-correct); } .tile.p { background: var(--tile-present); }
+.hero-tiles { font-size: 1.6rem; margin-bottom: 1.1rem; }
+.words { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 0.7rem; }
+.word {
+  font: 600 0.82rem/1 var(--mono); padding: 0.32em 0.5em; border-radius: 3px;
+  background: var(--surface); border: 1px solid var(--rule); letter-spacing: 0.04em;
+}
+.word.bad { text-decoration: line-through; text-decoration-color: var(--bad); color: var(--muted); }
+
+/* summary */
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 2rem; }
+.stat { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 16px 18px; min-width: 0; }
+.stat .k { font-size: 0.8rem; color: var(--muted); }
+.stat .v { font: 650 1.9rem/1.15 var(--display); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.stat .d { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+.verdict { background: var(--accent-soft); border-radius: 6px; padding: 18px 22px; margin-top: 1.6rem; max-width: 76ch; }
+.verdict p:first-child { margin-top: 0; }
+
+/* tables */
+.tablewrap { overflow-x: auto; margin-top: 1rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.hl td { background: var(--accent-soft); }
+td .sub { display: block; color: var(--muted); font-size: 0.82rem; }
+.good { color: var(--good); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+.bar { display: inline-block; height: 8px; border-radius: 0 4px 4px 0; background: var(--accent); vertical-align: middle; margin-right: 6px; }
+
+/* chart */
+.figure { margin-top: 1.2rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 18px 18px 14px; }
+.figure h4 { margin: 0; font: 600 0.95rem/1.3 var(--body); }
+.figure .cap { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.82rem; color: var(--muted); margin-top: 10px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.chart { margin-top: 14px; display: grid; gap: 16px; }
+.grp { display: grid; grid-template-columns: 9.5rem 1fr; gap: 4px 12px; align-items: center; }
+.grp .lbl { font-weight: 600; font-size: 0.88rem; grid-row: span 2; }
+.grp .lbl small { display: block; font-weight: 400; color: var(--muted); font-size: 0.78rem; }
+.track { position: relative; height: 16px; }
+.track .fill { position: absolute; left: 0; top: 2px; height: 12px; border-radius: 0 4px 4px 0; }
+.track .ci { position: absolute; top: 7px; height: 2px; background: var(--fg); opacity: 0.55; z-index: 1; }
+.track .val { z-index: 2; }
+.track .ci::before, .track .ci::after { content: ""; position: absolute; top: -4px; width: 2px; height: 10px; background: var(--fg); }
+.track .ci::before { left: 0; } .track .ci::after { right: 0; }
+.track .val { position: absolute; top: -1px; font: 600 0.78rem/1 var(--mono); color: var(--fg); padding-left: 8px; white-space: nowrap; }
+.track .hit { position: absolute; inset: -4px 0; cursor: default; }
+.tip {
+  position: absolute; z-index: 5; left: 0; bottom: calc(100% + 6px); pointer-events: none;
+  background: var(--fg); color: var(--bg); font-size: 0.78rem; padding: 6px 8px; border-radius: 4px;
+  white-space: nowrap; opacity: 0; transform: translateY(2px); transition: opacity .12s, transform .12s;
+}
+.track:hover .tip, .track:focus-within .tip { opacity: 1; transform: none; }
+.axis { display: grid; grid-template-columns: 9.5rem 1fr; gap: 12px; }
+.axis .scale { position: relative; height: 18px; border-top: 1px solid var(--rule); font: 0.72rem/1 var(--mono); color: var(--faint); }
+.axis .scale span { position: absolute; top: 5px; transform: translateX(-50%); }
+.axis .scale span:first-child { transform: none; }
+.axis .scale span:last-child { transform: translateX(-100%); }
+
+/* misc */
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-top: 1rem; }
+.cols > div { min-width: 0; }
+.note { font-size: 0.86rem; color: var(--muted); }
+pre.mermaid { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px; overflow-x: auto; margin-top: 1rem; }
+pre.code { background: var(--code-bg); border-radius: 6px; padding: 14px 16px; overflow-x: auto; font: 0.82rem/1.55 var(--mono); margin-top: 0.9rem; }
+.pill { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.15em 0.55em; border-radius: 99px; border: 1px solid currentColor; letter-spacing: 0.03em; }
+.pill.hard { color: var(--bad); } .pill.soft { color: var(--tile-present); }
+ol.steps > li::marker { font-weight: 700; color: var(--accent); }
+footer { margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); font-size: 0.84rem; color: var(--muted); }
+@media (max-width: 560px) {
+  .grp, .axis { grid-template-columns: 6.8rem 1fr; }
+  h2 { font-size: 1.4rem; }
+}
+@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+</style>
+
+<div class="page">
+
+<header>
+  <div class="tiles hero-tiles" aria-hidden="true">
+    <span class="tile c">t</span><span class="tile c">e</span><span class="tile p">r</span><span class="tile c">m</span><span class="tile c">o</span>
+  </div>
+  <div class="eyebrow">Technical report · revision 2 · 26 Nov 2026</div>
+  <h1>Termo PT Word-List Study</h1>
+  <p class="lede">The second pass at the European-Portuguese answer list. Plurals (masculine and feminine) are valid answers again, the LLM review is out of the pipeline, and three new deterministic rules from corpus and dictionary data handle what the review used to catch.</p>
+  <div class="meta">
+    <span>Experiment dir: <code>corpus/experiments/2026-10-16-autostudy/</code></span>
+    <span>Supersedes <code>REPORT-2026-10-17.html</code> (kept unchanged)</span>
+    <span>Promoted to canonical 26 Nov 2026</span>
+  </div>
+</header>
+
+<section class="summary" aria-label="Key results">
+  <div class="stat"><div class="k">Recommended answer list</div><div class="v">1,795</div><div class="d">about 4.9 years of daily words; 361 are plurals</div></div>
+  <div class="stat"><div class="k">Non-plural answers the old review marked "keep"</div><div class="v">95.7%</div><div class="d">1,369 of 1,431. The frozen verdicts are used only as a check, not as a filter</div></div>
+  <div class="stat"><div class="k">Valid guesses</div><div class="v">6,972</div><div class="d">99.97% EP token coverage, 0 accent collisions (same rules as revision 1)</div></div>
+  <div class="stat"><div class="k">Reproducible</div><div class="v">100%</div><div class="d">rules only: <code>run_all.sh</code> rebuilds the same lists from public data, no API calls</div></div>
+</section>
+
+<div class="verdict prose">
+  <p><strong>Recommendation (done).</strong> Promote <code>output/words-answer.txt</code> (1,795) and <code>output/words-valid.txt</code> (6,972). Both are produced by rules alone, at familiarity ≥ 2.75. They were promoted to <code>corpus/</code> and <code>src/data/</code> on 26 Nov 2026.</p>
+  <p>Revision 1 dropped plurals on purpose, and its LLM review and blind judges both treated plurals as bad answers. That was a wrong premise: plurals are fair Termo answers. Removing the review also removed the main source of non-determinism. What the review used to do (blocking loans, names and verb forms, and rescuing familiar but corpus-rare words) is now done by explicit rules and a lower familiarity threshold.</p>
+</div>
+
+<h2 id="changes">1 · What changed since revision 1</h2>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Change</th><th>Why</th><th>Effect on answers</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Plurals accepted</strong>: noun and adjective, masculine and feminine (<code>+N=p</code>, <code>+G=f,N=p</code>)</td><td>Plurals are valid answers. Each is judged on its own row, using its own spelling, BR and familiarity signals.</td><td class="n">+361</td></tr>
+    <tr><td><strong>LLM review disabled</strong> (opt-in with <code>--review</code>)</td><td>Depends on an API, isn't deterministic, and its prompts weren't saved. It also rejected every plural as "inflected".</td><td>no override path; the soft rules now always reject</td></tr>
+    <tr><td><strong>Familiarity threshold 3.0 → 2.75</strong></td><td>The review's main job had been rescuing words that are familiar but rare in corpora (its 415 rescues). A lower threshold does most of that deterministically.</td><td class="n">+249 vs 3.0</td></tr>
+    <tr><td><strong>New rule: verb-form</strong></td><td>Replaces the review's "inflected" catches for conjugated verbs</td><td>blocks ganha, varia, tarda, afeta, deles</td></tr>
+    <tr><td><strong>New rule: proper</strong></td><td>Replaces the review's "proper" catches</td><td>blocks china, jesus, césar, marta, douro, silva…</td></tr>
+    <tr><td><strong>New rule: foreign</strong></td><td>Replaces the review's "foreign" catches</td><td>blocks bluff, crash, house, jeans, pizza, sushi…</td></tr>
+    <tr><td>Fix: superseded accents</td><td>A Wiktionary-only plural brought in <em>pêlos</em>, the pre-AO90 spelling of pt_PT's <em>pelos</em>.</td><td>answer must be pt_PT when pt_PT has its key</td></tr>
+    <tr><td>Fix: plural over verb in the Hunspell expansion</td><td>One analysis is kept per form. <em>luzes</em> used to resolve to <em>luzir</em> and now resolves to <em>luz</em>.</td><td>—</td></tr>
+    <tr><td>Variants <code>auto/</code> and <code>no-fem/</code> removed</td><td><code>auto</code> is now the main output. Feminine forms are valid answers. The <code>--no-fem</code> flag remains.</td><td>—</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="rules">2 · Answer rules</h2>
+<div class="prose">
+  <p>Every rule must pass. Without the review, the hard/soft distinction from revision 1 only matters if you opt back in with <code>--review FILE</code>, in which case a "keep" can override the <span class="pill soft">soft</span> rules. The three new rules are <span class="pill hard">hard</span> and apply to <strong>answers only</strong>: valid guesses are untouched.</p>
+</div>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Rule</th><th>Type</th><th>What it checks</th></tr></thead>
+  <tbody>
+    <tr><td>spelling</td><td><span class="pill hard">hard</span> / <span class="pill soft">soft</span></td><td>In pt_PT (AO90), or in Wiktionary/pt_BR, not Brazilian, with familiarity ≥ 3 (lótus, islão). New: never when pt_PT has a different spelling of the same unaccented key (pêlos → pelos).</td></tr>
+    <tr><td>shape</td><td><span class="pill hard">hard</span></td><td>A dictionary stem (any POS except proper noun), a feminine singular, a participle used as an adjective, or <strong>a noun/adjective plural (new)</strong>. Infinitives OK, conjugated verbs not.</td></tr>
+    <tr><td>verb-form <span class="pill" style="color:var(--accent)">new</span></td><td><span class="pill hard">hard</span></td><td>A conjugated form with <em>no noun/adjective entry of its own</em> in Natura, whose dominant SUBTLEX PoS is V (ganha, varia), or that Wiktionary knows only as a verb form (afeta). Also contractions (deles, desta, nisso). Homographs with their own entry stay: chama, cobra, vinha, serão, posto, aceso, feito, limpo.</td></tr>
+    <tr><td>proper <span class="pill" style="color:var(--accent)">new</span></td><td><span class="pill hard">hard</span></td><td>≥ 95% of the word's Leipzig EP news + web occurrences are Capitalised, with ≥ 20 occurrences. AO90 lowercase months and seasons are exempt.</td></tr>
+    <tr><td>foreign <span class="pill" style="color:var(--accent)">new</span></td><td><span class="pill hard">hard</span></td><td>Every Wiktionary entry with a stated origin is an unadapted borrowing (<code>{{ubor}}</code>) or pseudo-loan. Adapted loans (bife, clube, golfe, chalé) pass, and one inherited entry clears the word (metal).</td></tr>
+    <tr><td>br</td><td><span class="pill hard">hard</span> / <span class="pill soft">soft</span></td><td>Unchanged: accent rule and Wiktionary are hard, the PT/BR frequency ratio soft.</td></tr>
+    <tr><td>weird</td><td><span class="pill soft">soft</span></td><td>Unchanged: archaic/obsolete/regional-only, superseded spelling, mostly vulgar.</td></tr>
+    <tr><td>rare</td><td><span class="pill hard">hard</span></td><td>Familiarity (mean Zipf over SUBTLEX-PT, OpenSubtitles-pt, Leipzig PT news, P-PAL) below <code>--fam</code>, now 2.75 by default.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="new-rules">3 · The new rules in detail</h2>
+<div class="prose">
+<h3>Plurals</h3>
+<p>Natura's affix rules tag a pure number inflection as <code>+N=p</code> (or <code>+G=f,N=p</code>) on a noun or adjective. Verb conjugations carry person and tense tags instead, and Natura doesn't generate diminutives or augmentatives here, so the plural tag isolates plurals without letting in other derived forms. A five-letter plural's singular is never five letters long (gatos ← gato, mares ← mar, cães ← cão), so "the singular passed" can't be checked against the five-letter table. Instead each plural is judged on its own row, using its own corpus frequency. Plurals are rarer than their singulars, so the familiarity threshold decides most cases. Of 1,366 plural-shaped candidates, 361 pass, including 24 feminine plurals (irmãs, leoas, gajas, giras).</p>
+<p>Wiktionary-only plurals (not in Natura) go through the same rules. That path is how <em>pêlos</em> slipped in, and it led to the superseded-accent fix.</p>
+
+<h3>Verb forms</h3>
+<p>The first version blocked every word whose most frequent SUBTLEX PoS was V. That threw out real nouns and participle-adjectives: chama, cobra, vinha, serão, posto, trago, aceso, feito, limpo, preso. The rule now only fires when Natura has no noun or adjective entry of its own for the word. Revision 1's "homograph" soft rule did the same job less precisely and has been removed. Contractions such as deles, which Natura doesn't tag as contractions, are caught through SUBTLEX's <code>PREP+PRON</code> PoS.</p>
+
+<h3>Proper nouns</h3>
+<p>Natura stores names capitalised, and Wiktionary's "also a name" flag fires on 170 valid guesses, including terra, porto and morte. Neither works as a signal. The Leipzig word lists keep case, so the share of Capitalised occurrences separates names from words. Sentence-initial capitals inflate every word a little, so the threshold is high. Every candidate near the threshold (pt_PT, familiarity ≥ 2.5, ≥ 20 occurrences):</p>
+</div>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Capitalised share</th><th>Verdict</th><th>Words</th></tr></thead>
+  <tbody>
+    <tr><td class="n">99–100%</td><td class="bad">blocked</td><td>pires, durão, marta, amaro, diana, volvo, luzia, gales, vogue, paris, césar, douro, silva, souto, china, jesus, brito, basto, bruno</td></tr>
+    <tr><td class="n">95–99%</td><td class="bad">blocked</td><td>mação, neves, moita, sertã, <strong>índia</strong>, polis, <strong>pinto</strong>, moura, <strong>amora</strong>, <strong>santa</strong>, fraga, <strong>corvo</strong>, adobe, lúcio, mexia, cisco, roque, paços, óscar, alter</td></tr>
+    <tr class="hl"><td class="n">90–95%</td><td class="good">kept</td><td>couto, panda, flash, cunha, <strong>porto</strong>, matos, checa, ruivo, prado, delta, madre, monde, seixo, oliva, conde, santo, lomba (+ months, exempt)</td></tr>
+    <tr><td class="n">85–90%</td><td class="good">kept</td><td>natal, líbia, shell, lemos, covas, síria, pinho, cível, suíça, brisa, união, edite, régua, pingo, magno, golfo, antas</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note prose">In bold: everyday words just above the threshold that are blocked as answers because they are also common surnames or place names. They remain valid guesses. Pure names (argos, caaba, faial) were already excluded from the valid list by its own rules.</p>
+
+<div class="prose">
+<h3>Foreign loans</h3>
+<p>The kaikki Wiktionary dump records etymology templates. <code>{{ubor}}</code> marks an <em>unadapted</em> borrowing (spelling kept from the source language), and <code>{{bor}}</code> an adapted one. Requiring every entry with a stated origin to be unadapted keeps <em>metal</em>, which also has an inherited entry. Words blocked at familiarity ≥ 2.5 include bacon, blues, bluff, break, chili, cover, crash, donut, drive, email, ferry, hobby, house, jeans, laser, light, lobby, login, nylon, pizza, rugby, skate, slide, staff, sushi, swing, twist, and écran (an unadapted French loan, though common in Portugal).</p>
+</div>
+
+<h2 id="threshold">4 · Choosing the familiarity threshold</h2>
+<div class="prose"><p>Candidates that pass every other rule, per familiarity band, with a random sample of each. The default is now 2.75: the 2.75–3.0 band is clearly answer-worthy, while lower bands get noisier (numerals like <em>xviii</em>, technical words, obscure verbs).</p></div>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Familiarity</th><th class="n">Words</th><th class="n">Plurals</th><th>Sample, non-plural</th><th>Sample, plural</th></tr></thead>
+  <tbody>
+    <tr><td>≥ 3.0</td><td class="n">1,546</td><td class="n">320</td><td>apito, canja, chama, clero, dardo, deusa, fugaz, lapso, sinal, tigre</td><td>arcos, ilhas, lagos, mitos, sinos, sopas, zeros</td></tr>
+    <tr class="hl"><td>2.75–3.0 <span class="sub">included</span></td><td class="n">249</td><td class="n">41</td><td>adido, apuro, berro, feudo, lilás, magma, tiara, touca, rugir</td><td>bagas, favas, iscas, lajes, perus, renas, ágeis</td></tr>
+    <tr><td>2.5–2.75</td><td class="n">238</td><td class="n">60</td><td>ardil, côdea, melro, ninfa, rouco, tenro, treva, <em>xviii</em>, úmero</td><td>alces, lapas, onças, rolas, roxas, trios</td></tr>
+    <tr><td>2.25–2.5</td><td class="n">209</td><td class="n">51</td><td>brado, dália, sulco, vagem, untar, <em>gauss, fecal, letão</em></td><td>broas, heras, leoas, romãs, orcas, tomos</td></tr>
+    <tr><td>2.0–2.25</td><td class="n">168</td><td class="n">38</td><td>alçar, lenho, grude, <em>anuir, bafio, copra, menir, multi</em></td><td>elmos, favos, urzes, vides, <em>óvnis, gagos</em></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="results">5 · Results</h2>
+<h3>Answer lists compared</h3>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Answer list</th><th class="n">Size</th><th class="n">Plural-like</th><th class="n">BR-flagged</th><th class="n">Not in pt_PT</th><th class="n">Median familiarity</th></tr></thead>
+  <tbody>
+    <tr><td>Current canonical (SUBTLEX-PT)</td><td class="n">3,641</td><td class="n">862</td><td class="n bad">78</td><td class="n bad">727</td><td class="n">2.95</td></tr>
+    <tr><td>ESCOLEX run</td><td class="n">2,468</td><td class="n">537</td><td class="n">25</td><td class="n">172</td><td class="n">3.36</td></tr>
+    <tr><td>Revision 1 (rules + LLM review)</td><td class="n">1,692</td><td class="n">≈0</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr class="hl"><td>Revision 2 (rules only)</td><td class="n">1,795</td><td class="n">361</td><td class="n good">0</td><td class="n good">7</td><td class="n">3.66</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note prose">"Plural-like" is the evaluation script's heuristic: it ends in -s and isn't a dictionary stem. Of revision 2's answers, 1,757 also appear in the current canonical list, so the new list is mostly a cleaned subset of it. Compared with revision 1: 1,365 shared, 430 added (mostly plurals) and 327 dropped. Of the dropped words, 234 were review rescues below 2.75, and the rest fell to spelling (20), weird (19), foreign (19), proper (12), BR frequency (12) and verb-form (11).</p>
+
+<div class="prose">
+<h3>Check against the frozen LLM verdicts</h3>
+<p>The revision-1 review verdicts are still in <code>eval/llm_review.tsv</code>. They no longer filter anything, but they give an independent check on the rules-only list:</p>
+<ul>
+  <li><strong>Non-plural answers:</strong> 1,431 of 1,434 were reviewed, and 95.7% got "keep". The rest: obscure 26 (borla, cabal, garbo, usura), inflected 24 (mostly words like artes, lares, males that Natura lists as stems), foreign 6 (break, flash, shell…), proper 3, and 1 each of br, error and vulgar.</li>
+  <li><strong>Plural answers:</strong> 355 were reviewed. 344 were labelled "inflected", as the old instructions required, but 97.7% were rated familiarity ≥ 3 out of 5. The reviewer considered them familiar words and rejected them only for their form.</li>
+</ul>
+
+<h3>Valid guesses</h3>
+<p>Same rules as revision 1, so the numbers barely move (6,973 → 6,972): CORLEX coverage 99.97%, AC/DC-PT 99.61%, 0 accent collisions, 0 words outside every dictionary. Two side effects of the new answers:</p>
+<ul>
+  <li>Answers win their unaccented key, so a new plural answer can displace a homograph's accented spelling: <em>facas</em> over <em>faças</em>, <em>papás</em> over <em>papas</em>. Scoring is accent-insensitive, so typing either still works. Only the displayed spelling changes.</li>
+  <li><em>timão</em> left the valid list. It had only been there because the review promoted it to an answer. Its own valid-list check rejects it because Wiktionary also lists it as a name.</li>
+</ul>
+<p>The Brazilianism detector is unchanged: 93% recall at 0% false positives on held-out LanguageTool pairs (<code>output/eval_br.txt</code>). All 5 app-compatibility tests pass (<code>tests/app_compat.test.ts</code>).</p>
+</div>
+
+<h2 id="llm">6 · The LLM review and blind A/B (historical)</h2>
+<div class="prose">
+<p>Revision 1 had subagents label 3,819 words (verdict plus familiarity from 1 to 5) and had two fresh judges score a blind 523-word sample. Only the outputs were saved, in <code>eval/llm_batches/</code>, <code>eval/llm_review.tsv</code> and <code>eval/blind/</code>. The prompts weren't. The pipeline only ever replayed these frozen files.</p>
+<p>Its measured impact on revision 1's list: <strong>+518</strong> rescues (415 of them corpus-rare words between 2.25 and 3.0, the rest homographs, spelling and weird overrides) and <strong>−49</strong> removals (English loans, proper names, verb forms). Revision 2 covers the removals with the three new rules and most of the rescues with the 2.75 threshold.</p>
+<p><strong>The blind A/B scores aren't comparable to this revision.</strong> The judges marked plurals as bad answers (reason <code>plural</code>), which explains most of the current list's 40–43% and the ESCOLEX run's 57–61%. <code>output/blind_ab.json</code> is kept as a record, and <code>50_blind_score.py</code> no longer runs.</p>
+<p>To re-enable the review for a comparison run:</p>
+</div>
+<pre class="code">python -P scripts/30_review_merge.py &gt; work/review_report.txt
+python -P scripts/20_select.py --review eval/llm_review.tsv --out output/variants/reviewed</pre>
+
+<h2 id="outputs">7 · Outputs</h2>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Path under <code>output/</code></th><th class="n">Answers</th><th>What</th></tr></thead>
+  <tbody>
+    <tr class="hl"><td><code>words-answer.txt</code> / <code>words-valid.txt</code></td><td class="n">1,795</td><td>Recommended: rules only, familiarity ≥ 2.75, plurals and feminine forms included; 6,972 valid guesses.</td></tr>
+    <tr><td><code>variants/auto-strict/</code></td><td class="n">1,050</td><td>Same rules at familiarity ≥ 3.5: a very easy everyday list.</td></tr>
+    <tr><td><code>answers-scored.tsv</code></td><td class="n">—</td><td>Answers ranked by familiarity, with shape and BR-lean flag.</td></tr>
+    <tr><td><code>metrics.json</code>, <code>eval_br.txt</code></td><td class="n">—</td><td>Deterministic evaluation (coverage, leakage, collisions, BR detector).</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note prose">The <code>--no-fem</code> flag of <code>20_select.py</code> still works, but <code>run_all.sh</code> no longer generates that variant.</p>
+
+<h2 id="limits">8 · Limitations</h2>
+<div class="prose">
+<ul>
+  <li><strong>The proper rule blocks some everyday words</strong> that are also common surnames or places: pinto, corvo, santa, amora, índia (95–98% capitalised). A higher threshold or a small allowlist would save them.</li>
+  <li><strong>Leipzig is small</strong> (about 6M news + 6M web tokens). Words with fewer than 20 occurrences get no proper-noun verdict, so rarer names can still pass.</li>
+  <li><strong>Verb homographs with a noun entry are kept</strong>, so the occasional odd answer like <em>tinha</em> (ringworm) passes. Conversely, a plural that Natura analyses as a contraction (<em>pelos</em>, also the plural of <em>pelo</em>, hair) stays out.</li>
+  <li><strong>Plurals are judged on their own frequency.</strong> Plurals are rarer than their singulars, so plurals of familiar but corpus-rare nouns fall below 2.75 even when the singular would pass.</li>
+  <li><strong>The foreign rule is strict about spelling</strong>: écran and rugby are blocked although they're common in Portugal, while adapted forms (râguebi) pass.</li>
+  <li><strong>The 2.75 threshold was picked from samples</strong>, not from a native-speaker evaluation. The rules were also first checked against the old review labels, so the 95.7% agreement is mildly optimistic.</li>
+  <li><strong>Licensing</strong> is unchanged from revision 1. Attributions for the sources were added to the repo README on promotion.</li>
+</ul>
+</div>
+
+<h2 id="next">9 · Next steps</h2>
+<div class="prose">
+<ol class="steps">
+  <li><strong>Decide on the near-threshold proper nouns</strong> (pinto, corvo, santa, amora, índia): raise the threshold or add an allowlist.</li>
+  <li><strong>Native-speaker spot check</strong> of the 249 words in the 2.75–3.0 band and the 361 plurals.</li>
+  <li><strong>Small app fix</strong> (from revision 1): in <code>resolveAccented</code>, prefer today's answer when the unaccented guess matches it.</li>
+</ol>
+</div>
+
+<h2 id="repro">10 · Files and how to reproduce</h2>
+<pre class="code">corpus/experiments/2026-10-16-autostudy/
+  README.md
+  REPORT-2026-10-17.html     revision 1 (unchanged)
+  REPORT-2026-11-26.html     this report
+  scripts/fetch_sources.sh   download all sources into sources/ (git-ignored, ~600 MB)
+  scripts/run_all.sh         rebuild everything (~1 min, no API calls)
+    01_local_corpora.py      SUBTLEX-PT + ESCOLEX → TSV
+    hunspell_expand.py       unmunch with Natura morphology (plural ranked above verb forms)
+    05_wiktionary.py         Wiktionary tags per word (+ unadapted-loan flag)
+    10_features.py           join all sources → work/features_c5.tsv (+ capitalised share)
+    20_select.py             rules → output/   (--fam 2.75, --review FILE opt-in, --no-fem)
+    eval_br.py · 40_evaluate.py
+    30_review_merge.py · 50_blind_score.py   revision-1 LLM steps, not run
+  eval/                      gold sets; frozen LLM review + blind A/B outputs
+  output/                    words-answer.txt, words-valid.txt, variants/auto-strict, metrics.json
+  tests/app_compat.test.ts   npx vitest run corpus/experiments/2026-10-16-autostudy/tests</pre>
+
+<footer>Revision 2, prepared with Claude Code on 26 Nov 2026 for the termo-pt project. Revision 1: REPORT-2026-10-17.html.</footer>
+</div>

@@ -51,6 +51,13 @@ def main():
     acdc_pt, acdc_pt_t = S.acdc("pt")
     acdc_br, acdc_br_t = S.acdc("br")
     clx, clx_t = S.corlex()
+    # case-sensitive EP counts (news + web): how often the word is capitalised
+    cased = {}
+    for n in S.LEIPZIG_PT_NEWS + S.LEIPZIG_PT_WEB:
+        for w, (cap, low) in S.leipzig_cased(n).items():
+            c = cased.setdefault(w, [0, 0])
+            c[0] += cap
+            c[1] += low
     natura_ao = {w for w in S.natura_wordlist("ao") if len(w) == 5 and w.islower()}  # names are capitalised
 
     cands = set(hun_pt) | set(hun_br) | {w for w, r in wik.items() if r["name_only"] != "1"}
@@ -70,7 +77,8 @@ def main():
             "z_lzbr", "z_lzweb", "z_acdcpt", "z_acdcbr", "z_corlex", "br_os", "br_lz", "br_acdc"]
     cols += ["accent_br", "wk_lex_pos", "wk_formof", "wk_lemmas",
                           "wk_br_only", "wk_br_lemma", "wk_pt_variant", "wk_pt_label",
-                          "wk_obscure", "wk_obscure_lemma", "wk_vulgar", "wk_superseded", "wk_has_name"]
+                          "wk_obscure", "wk_obscure_lemma", "wk_vulgar", "wk_superseded", "wk_has_name",
+                          "wk_unadapted", "cap_n", "cap_share"]
 
     pt_spellings = set(hun_pt)
     rows = []
@@ -112,7 +120,13 @@ def main():
             "wk_pt_label": wk.get("pt_label", ""), "wk_obscure": wk.get("obscure", ""),
             "wk_obscure_lemma": wk.get("obscure_lemma", ""), "wk_vulgar": wk.get("vulgar", ""),
             "wk_superseded": wk.get("superseded", ""), "wk_has_name": wk.get("has_name", ""),
+            "wk_unadapted": wk.get("unadapted", ""),
         })
+        # share of Leipzig EP occurrences written Capitalised (China 99%, porto 92%,
+        # clara 32%); sentence-initial use inflates it a little for every word
+        cap, low = cased.get(w, (0, 0))
+        r["cap_n"] = cap + low
+        r["cap_share"] = round(cap / (cap + low), 3) if cap + low else ""
         rows.append(r)
 
     with open(OUT, "w", encoding="utf-8") as fh:

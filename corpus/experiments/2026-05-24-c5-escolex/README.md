@@ -1,8 +1,9 @@
 # 2026-05-24 · ESCOLEX extraction (c5)
 
 Second research iteration: rebuild the lists from ESCOLEX (school-leavers'
-vocabulary) instead of SUBTLEX-PT. **Not promoted** — the canonical lists are
-still the 2026-03-21 SUBTLEX run; these lists were only ever archived.
+vocabulary) instead of SUBTLEX-PT. **Not promoted** — the canonical lists stayed
+on the 2026-03-21 SUBTLEX run (until `2026-10-16-autostudy` replaced them on
+2026-11-26); these lists were only ever archived.
 
 ## Run
 

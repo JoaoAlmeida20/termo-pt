@@ -19,6 +19,7 @@ from spylls.hunspell import Dictionary
 
 ALPHA = re.compile(r"^[a-záéíóúâêôãõàüç]+$")
 LEMMA_LIKE = {"+G=f", "+G=f,N=s", "+G=f,N=s,T=ppa", "+G=m,N=s,T=ppa"}
+PLURAL = {"+N=p", "+G=f,N=p"}   # noun/adjective plural, masculine or feminine
 
 
 def apply(affix, stem, is_suffix):
@@ -126,8 +127,10 @@ def main(base, out, n=5):
                 continue
             if "T=" in mo and "T=ppa" not in mo:
                 verb_forms.add(form)   # conjugated form (participles excluded)
-            # keep the most lemma-like analysis: stem < feminine/participle < other
-            rank = 0 if not derived else 1 if mo in LEMMA_LIKE else 2
+            # keep the most lemma-like analysis: stem < feminine/participle <
+            # noun/adjective plural < other (luzes: plural of luz, not luzir)
+            rank = (0 if not derived else 1 if mo in LEMMA_LIKE
+                    else 2 if mo in PLURAL else 3)
             prev = seen.get(form)
             if prev is None or rank < prev[4]:
                 seen[form] = (lemma, cats.get(lemma, ("", "", "")), derived, mo, rank)

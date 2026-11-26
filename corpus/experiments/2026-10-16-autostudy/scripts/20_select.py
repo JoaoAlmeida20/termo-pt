@@ -1,20 +1,32 @@
 #!/usr/bin/env python3
 """Build answer / valid lists from work/features_c5.tsv.
 
-Usage: python -P 20_select.py [--fam 3.0] [--out DIR] [--review FILE | --no-review]
+Usage: python -P 20_select.py [--fam 2.75] [--floor 2.25] [--out DIR] [--review FILE]
 
 ANSWERS — every rule must pass:
   spelling    EP AO90 spelling: in Hunspell pt_PT (Natura), or (in pt_BR/Wiktionary,
               not BR-flagged, and frequent in EP corpora — covers loans like 'lótus')
-  shape       a lemma: dictionary stem (any POS except proper noun), or a
-              feminine singular / participle form; never a plural or a
-              conjugated verb (infinitives OK)
+  shape       a lemma: dictionary stem (any POS except proper noun), a
+              feminine singular / participle form, or a noun/adjective plural
+              (masculine or feminine: gatos, irmãs), judged on its own row;
+              never a conjugated verb (infinitives OK)
+  verb-form   a conjugated verb form with no noun/adjective entry of its own in
+              Natura, whose dominant reading is verbal (SUBTLEX PoS order: ganha,
+              varia) or that Wiktionary knows only as a verb form (afeta); also
+              contractions (deles, desta). Homographs with their own entry
+              (chama, vinha, aceso, feito) are kept
+  proper      mostly a proper noun: >= 95% of Leipzig EP occurrences are
+              Capitalised (china, douro, jesus; porto at 92% stays)
+  foreign     unadapted loan per Wiktionary etymology (bluff, crash, sushi)
   br          strong Brazilian marker (accent rule, Wiktionary BR-only, or
               PT/BR frequency ratio above the leakage threshold)
   weird       all senses archaic/obsolete/rare/regional (Wiktionary), superseded
               spelling, or mostly vulgar
   rare        EP familiarity score < --fam (mean Zipf over EP corpora)
-  review      rejected by the LLM review file (eval/llm_review.tsv)
+  review      only with --review FILE (off by default): rejected by the LLM
+              review (eval/llm_review.tsv); a 'keep' can override soft rules
+
+verb-form, proper and foreign apply to answers only, never to valid guesses.
 
 VALID — permissive but curated: any form in pt_PT (LibreOffice or full Natura
 wordlist), plus Wiktionary words (not names, not BR-flagged) with real EP corpus
@@ -33,6 +45,10 @@ import sources as S  # noqa: E402
 
 EP_FREQ_COLS = ["z_sub", "z_ospt", "z_lzpt", "z_ppal"]
 LEMMA_LIKE = {"+G=f", "+G=f,N=s", "+G=f,N=s,T=ppa", "+G=m,N=s,T=ppa"}  # Natura morphs
+PLURAL = {"+N=p", "+G=f,N=p"}            # noun/adjective plural (gatos, irmãs)
+PLURAL_CATS = {"nc", "adj", "a_nc"}
+PROPER_SHARE = 0.95   # capitalised share (Leipzig EP) at/above which a word is a name
+PROPER_MIN_N = 20     # ... with at least this many occurrences
 BR_STRONG = 3.3   # log2 BR/EP ratio: above this, EP-corpus use is mostly BR leakage
 BR_LEAN = 1.5     # between LEAN and STRONG: real EP word that BR uses much more
 PROMOTE_FLOOR = 2.25   # with an LLM "keep" (fam>=3), corpus familiarity may be this low
@@ -118,10 +134,17 @@ def lemma_shape(r):
     wk_lex = set(filter(None, r["wk_lex_pos"].split(",")))
     wk_form = set(filter(None, r["wk_formof"].split(",")))
     lemma_like = r["in_pt"] == "1" and r["pt_derived"] == "1" and r["pt_morph"] in LEMMA_LIKE
-    # Wiktionary knows it only as a plural and/or verb form (artes, lares, apaga);
-    # Natura's participle analysis (doado, suada) takes precedence
+    plural = (r["in_pt"] == "1" and r["pt_derived"] == "1" and r["pt_morph"] in PLURAL
+              and r["pt_cat"] in PLURAL_CATS)
+    if plural:
+        return "plural:" + r["pt_morph"], False
+    # Wiktionary knows it only as a verb form (apaga); Natura's participle
+    # analysis (doado, suada) takes precedence
     if not wk_lex and wk_form and wk_form <= {"plural", "verb", "other"} and not lemma_like:
-        return None, False
+        if wk_form == {"plural"} and r["in_pt"] != "1":
+            return "wik-plural", False   # plural not in Natura: other rules decide
+        if not ("plural" in wk_form and r["in_pt"] == "1" and r["pt_verbform"] != "1"):
+            return None, False
     # feminine singular form of an adjective/noun (leiga, gasta, turva)
     if "fem" in wk_form and not r["word"].endswith("s") and not lemma_like and r["in_pt"] == "1":
         return "wik-fem", False
@@ -129,15 +152,11 @@ def lemma_shape(r):
         cat, morph = r["pt_cat"], r["pt_morph"]
         if cat == "np":
             # AO90 lower-cases months/seasons (abril, verão): Natura still tags
-            # them np; accept softly when Wiktionary has a lower-case lexical entry
-            return ("np-lower", True) if wk_lex - {"name"} else (None, False)
+            # them np; accept when Wiktionary has a lower-case lexical entry
+            return ("np-lower", False) if wk_lex - {"name"} else (None, False)
         if cat == "cp":   # contractions (desta, daqui, disso): reviewer decides
             return "contraction", True
-        infinitive = cat == "v" and r["pt_tense"] == "inf" and r["pt_derived"] == "0"
-        # homograph of a conjugated verb whose dominant reading is verbal
-        # (tinha 'ringworm' vs tinha < ter): SUBTLEX lists PoS by frequency
-        soft = (not infinitive and r["pt_verbform"] == "1"
-                and r["sub_pos"].split(",")[0] == "V")
+        soft = False   # verb homographs are decided by verb_form()
         if r["pt_derived"] == "0":
             if cat == "v" and r["pt_tense"] not in ("inf", ""):
                 return None, False
@@ -148,10 +167,44 @@ def lemma_shape(r):
     # not in Natura: trust Wiktionary lexical POS, reject pure form-of words
     if not wk_lex or wk_lex <= {"name", "suffix", "prefix", "contraction"}:
         return None, False
-    if r["word"].endswith("s") and "plural" in wk_form:
-        return None, False
     # also a proper name (Japão, Júlio): the lower-case entry is usually marginal
     return "wik:" + "/".join(sorted(wk_lex)), r.get("wk_has_name") == "1"
+
+
+def verb_form(r):
+    """Conjugated-verb reading dominates (answers only). Infinitives and
+    participles-as-adjectives are fine. SUBTLEX lists PoS by frequency, so
+    'V' first means the verbal reading is the common one (chama, ganha); with
+    no SUBTLEX PoS, a word Wiktionary knows only as a verb form (afeta)."""
+    if r["pt_cat"] == "cp" or "+" in r["sub_pos"].split(",")[0]:
+        return True   # contraction (desta, deles)
+    if r["pt_cat"] == "v" and r["pt_tense"] == "inf" and r["pt_derived"] == "0":
+        return False
+    if "T=ppa" in r["pt_morph"]:
+        return False
+    if r["in_pt"] == "1" and r["pt_derived"] == "0" and r["pt_cat"] not in ("v", ""):
+        return False   # own noun/adjective entry (chama, vinha, aceso)
+    wk_form = set(filter(None, r["wk_formof"].split(",")))
+    if r["pt_verbform"] != "1" and "verb" not in wk_form:
+        return False
+    pos = r["sub_pos"].split(",")[0]
+    if pos:
+        return pos == "V"
+    return not set(filter(None, r["wk_lex_pos"].split(",")))
+
+
+def is_proper(r):
+    """Mostly written Capitalised in EP news/web (answers only). Lower-cased
+    months/seasons (AO90: abril, verão) are exempt: pre-AO text capitalised them."""
+    if r["pt_cat"] == "np":
+        return False
+    share, n = num(r.get("cap_share")), num(r.get("cap_n"), 0)
+    return share is not None and n >= PROPER_MIN_N and share >= PROPER_SHARE
+
+
+def is_foreign(r):
+    """Unadapted loan per Wiktionary etymology (answers only)."""
+    return r.get("wk_unadapted") == "1"
 
 
 def is_feminine_form(r):
@@ -188,13 +241,14 @@ def load_review(path):
     return {r["word"]: r for r in S.read_tsv(path)}
 
 
-def classify(rows, fam_min, review):
+def classify(rows, fam_min, review, floor=PROMOTE_FLOOR):
     """Return (answers, reasons, valid) where reasons[word] lists failed rules.
 
     Hard rules always apply. Soft rules (verb homograph, Wiktionary obscurity,
     BR frequency ratio, corpus rarity down to PROMOTE_FLOOR) apply only when the
     word has no reviewer 'keep' with familiarity >= 3."""
     answers, reasons, valid = [], {}, {}
+    pt_keys = {r["key"] for r in rows if r["in_pt"] == "1"}
     for r in rows:
         w = r["word"]
         f = r["_fam"] = fam(r)
@@ -204,6 +258,8 @@ def classify(rows, fam_min, review):
             # islão, sifão): only the 'frequent enough' part is soft
             in_dict = r["in_br"] == "1" or r["in_wik"] == "1"
             (soft if in_dict and not is_br(r) else hard).append("spelling")
+        elif r["in_pt"] != "1" and r["key"] in pt_keys:
+            hard.append("spelling")   # superseded accent: pêlos when pt_PT has pelos
         label, homograph = lemma_shape(r)
         if label is None:
             hard.append("shape")
@@ -215,7 +271,13 @@ def classify(rows, fam_min, review):
             soft.append("br-freq")
         if is_weird(r):
             soft.append("weird")
-        if f < PROMOTE_FLOOR:
+        if verb_form(r):
+            hard.append("verb-form")
+        if is_proper(r):
+            hard.append("proper")
+        if is_foreign(r):
+            hard.append("foreign")
+        if f < floor:
             hard.append("rare")
         elif f < fam_min:
             soft.append("rare")
@@ -234,18 +296,21 @@ def classify(rows, fam_min, review):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--fam", type=float, default=3.0)
+    ap.add_argument("--fam", type=float, default=2.75)
     ap.add_argument("--out", default=str(S.ROOT / "output"))
-    ap.add_argument("--review", default=str(S.ROOT / "eval" / "llm_review.tsv"))
-    ap.add_argument("--no-review", action="store_true")
+    ap.add_argument("--floor", type=float, default=PROMOTE_FLOOR,
+                    help="hard familiarity floor (only matters below --fam with --review)")
+    ap.add_argument("--review", default=None,
+                    help="apply an LLM review file, e.g. eval/llm_review.tsv (off by default)")
+    ap.add_argument("--no-review", action="store_true", help="(default; kept for compatibility)")
     ap.add_argument("--no-preao", action="store_true", help="don't add pre-AO90 spellings to valid")
     ap.add_argument("--no-fem", action="store_true",
                     help="exclude feminine forms of adjectives/nouns (obesa, tonta) from answers")
     args = ap.parse_args()
 
     rows = S.read_tsv(S.WORK / "features_c5.tsv")
-    review = {} if args.no_review else load_review(args.review)
-    answers, reasons, valid = classify(rows, args.fam, review)
+    review = {} if args.no_review or not args.review else load_review(args.review)
+    answers, reasons, valid = classify(rows, args.fam, review, min(args.floor, args.fam))
     if args.no_fem:
         answers = [r for r in answers if not is_feminine_form(r)]
 
@@ -278,9 +343,10 @@ def main():
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "words-answer.txt").write_text("\n".join(sorted(answer_set)) + "\n", encoding="utf-8")
-    (out / "words-valid.txt").write_text("\n".join(valid_words) + "\n", encoding="utf-8")
-    with open(out / "answers-scored.tsv", "w", encoding="utf-8") as fh:
+    # always LF (the canonical format), also when run on Windows
+    (out / "words-answer.txt").write_text("\n".join(sorted(answer_set)) + "\n", encoding="utf-8", newline="\n")
+    (out / "words-valid.txt").write_text("\n".join(valid_words) + "\n", encoding="utf-8", newline="\n")
+    with open(out / "answers-scored.tsv", "w", encoding="utf-8", newline="\n") as fh:
         fh.write("word\tfam\tshape\tbr_lean\n")
         for r in sorted(answers, key=lambda r: -r["_fam"]):
             fh.write(f"{r['word']}\t{r['_fam']:.3f}\t{lemma_shape(r)[0]}\t{int(is_br_lean(r))}\n")

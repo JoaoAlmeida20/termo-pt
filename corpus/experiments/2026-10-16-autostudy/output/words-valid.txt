@@ -2270,10 +2270,10 @@ exulo
 exuma
 exume
 exumo
+facas
 faces
 facho
 facto
-facão
 fadai
 fadam
 fadar
@@ -2367,7 +2367,7 @@ fazer
 fazes
 fazia
 façam
-faças
+fação
 febra
 febre
 fecal
@@ -4478,7 +4478,6 @@ papai
 papal
 papam
 papar
-papas
 papei
 papel
 papem
@@ -4486,6 +4485,7 @@ paper
 papes
 papos
 papou
+papás
 papão
 parai
 param
@@ -6104,7 +6104,6 @@ tifos
 tigre
 timer
 timos
-timão
 tinam
 tinas
 tinem

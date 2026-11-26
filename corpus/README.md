@@ -6,11 +6,12 @@ these are the two lists below, copied verbatim.
 
 ## Canonical lists (this folder)
 
-- `words-answer.txt` (3,641) — daily words, picked per date by a hashed PRNG.
-- `words-valid.txt` (5,969) — accepted guesses (accent-insensitive).
+- `words-answer.txt` (1,795) — daily words, picked per date by a hashed PRNG.
+- `words-valid.txt` (6,972) — accepted guesses (accent-insensitive).
 
-Lineage: byte-identical to the output of `experiments/2026-03-21-c5-subtlex/`
-and to `src/data/*.txt`.
+Lineage: byte-identical to `experiments/2026-10-16-autostudy/output/words-*.txt`
+(revision 2, promoted 2026-11-26) and to `src/data/*.txt`. Previously the
+`2026-03-21-c5-subtlex` lists (3,641 / 5,969).
 
 ## Experiments
 
@@ -20,9 +21,9 @@ iteration (inputs, script, outputs, README with status). Nothing outside
 
 | run | input | status |
 |---|---|---|
-| `2026-03-21-c5-subtlex` | SUBTLEX-PT | **promoted** (current canonical) |
+| `2026-03-21-c5-subtlex` | SUBTLEX-PT | superseded (canonical 2026-03-21 → 2026-11-26) |
 | `2026-05-24-c5-escolex` | ESCOLEX | archived, not promoted |
-| `2026-10-16-autostudy` | 10+ corpora + LLM review, agent-driven | recommended candidate, not promoted |
+| `2026-10-16-autostudy` | 10+ corpora, rules only (rev. 2; rev. 1 used an LLM review) | **promoted** 2026-11-26 (current canonical) |
 
 Large inputs (`.xlsx`, `.pdf`) are git-ignored repo-wide; each README says where
 to get them.
@@ -33,9 +34,9 @@ From an experiment folder whose lists share the canonical format (one lowercase
 accented word per line, LF):
 
 ```
-cp output/words-answer.txt output/words-valid.txt ../../        # canonical
-cp output/words-answer.txt src/data/answers.txt                  # what the app ships
-cp output/words-valid.txt  src/data/valid.txt
+cp output/words-answer.txt output/words-valid.txt ../../               # canonical
+cp output/words-answer.txt ../../../src/data/answers.txt                # what the app ships
+cp output/words-valid.txt  ../../../src/data/valid.txt
 ```
 
 Then sanity-check against the app's accent logic:

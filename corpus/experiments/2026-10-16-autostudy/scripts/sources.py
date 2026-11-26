@@ -174,6 +174,45 @@ def leipzig(name):
     return freq_file(cache, sep="\t")
 
 
+def leipzig_cased(name):
+    """Case-sensitive view of the same words file: {lower: [capitalised, lowercase]}
+    counts ('China' vs 'china'). Capitalised = first letter upper, rest lower;
+    ALL-CAPS tokens are ignored. Cached in work/."""
+    cache = WORK / f"leipzig_{name}_cased.tsv"
+    if not cache.exists():
+        tgz = SRC / "leipzig" / f"{name}.tar.gz"
+        if not tgz.exists():
+            return {}
+        counts = {}
+        with tarfile.open(tgz) as tf:
+            member = next(m for m in tf.getmembers() if m.name.endswith("-words.txt"))
+            for raw in tf.extractfile(member):
+                parts = raw.decode("utf-8", "replace").rstrip("\n").split("\t")
+                if len(parts) < 3:
+                    continue
+                w = parts[1].strip()
+                lw = w.lower()
+                if not ALPHA.match(lw):
+                    continue
+                try:
+                    c = int(parts[2])
+                except ValueError:
+                    continue
+                if w == lw:
+                    counts.setdefault(lw, [0, 0])[1] += c
+                elif w == lw[:1].upper() + lw[1:]:
+                    counts.setdefault(lw, [0, 0])[0] += c
+        with open(cache, "w", encoding="utf-8") as out:
+            for w, (cap, low) in counts.items():
+                out.write(f"{w}\t{cap}\t{low}\n")
+    counts = {}
+    with open(cache, encoding="utf-8") as fh:
+        for line in fh:
+            w, cap, low = line.rstrip("\n").split("\t")
+            counts[w] = [int(cap), int(low)]
+    return counts
+
+
 # ── dictionaries ────────────────────────────────────────────────────────────
 
 def hunspell_forms(tag):

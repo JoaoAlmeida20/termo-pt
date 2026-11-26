@@ -23,6 +23,10 @@ Output: work/wiktionary_c5.tsv with one row per 5-letter (lower-case) headword:
   has_name      1 if some entry is a proper name (Japão, Júlio)
   br_lemma      for form-of words: 1 if all their lemmas are Brazil-only
   obscure_lemma for form-of words: 1 if all their lemmas are obscure-only
+  unadapted     1 if every (non-name) entry with a stated origin is an unadapted
+                borrowing ({{ubor}}: bluff, crash, sushi) or a pseudo-loan (break,
+                skate); adapted loans ({{bor}}: bife, clube, chalé) don't count, and
+                one inherited entry clears the word (metal)
 """
 import gzip
 import json
@@ -50,6 +54,27 @@ def is_form(sense):
     return bool({"form-of", "alt-of"} & t) or "form_of" in sense or "alt_of" in sense
 
 
+def is_unadapted(tpl):
+    """{{ubor|pt|en|..}}, {{pseudo-loan|pt|en|..}} or {{ety|pt|:ubor<en:..>}}."""
+    if tpl.get("name") in ("ubor", "pseudo-loan"):
+        return True
+    return tpl.get("name") == "ety" and any(
+        str(v).startswith((":ubor", ":pseudo-loan")) for v in tpl.get("args", {}).values())
+
+
+ORIGIN_TPLS = {"inh", "inh+", "bor", "bor+", "lbor", "ubor", "pseudo-loan", "der", "der+",
+               "calque", "lbor+", "slbor", "learned borrowing", "af", "affix", "suffix",
+               "prefix", "compound", "blend", "onomatopoeic", "clipping"}
+
+
+def has_origin(tpl):
+    """Template that states where the word comes from ({{ety}} with a source)."""
+    name = tpl.get("name")
+    if name == "ety":
+        return any(str(v).startswith(":") for v in tpl.get("args", {}).values())
+    return name in ORIGIN_TPLS
+
+
 def formof_kind(sense, pos):
     t = set(sense.get("tags", []))
     if "alt-of" in t or "alt_of" in sense:
@@ -68,7 +93,8 @@ def main():
     words = defaultdict(lambda: {
         "lex_pos": set(), "formof": set(), "lemmas": set(), "n_lex": 0, "n_br": 0, "n_pt": 0,
         "br_label": 0, "pt_label": 0, "n_obscure": 0, "n_vulgar": 0, "superseded": 0,
-        "n_form": 0, "n_form_br": 0, "pt_variant": 0, "entries": 0, "names": 0})
+        "n_form": 0, "n_form_br": 0, "pt_variant": 0, "entries": 0, "names": 0,
+        "n_origin": 0, "n_unadapted": 0})
     with gzip.open(src, "rt", encoding="utf-8") as fh:
         for line in fh:
             d = json.loads(line)
@@ -82,6 +108,10 @@ def main():
             if pos == "name" or (raw[:1].isupper() and w != raw):
                 rec["names"] += 1
                 continue
+            tpls = d.get("etymology_templates", [])
+            if any(has_origin(t) for t in tpls):
+                rec["n_origin"] += 1
+                rec["n_unadapted"] += any(is_unadapted(t) for t in tpls)
             entry_br = entry_pt = False   # head labels apply to this entry's senses only
             for h in d.get("head_templates", []):
                 if h.get("name") in ("tlb", "lb", "tlb-lite"):
@@ -132,7 +162,7 @@ def main():
     out = ROOT / "work" / f"wiktionary_c{N}.tsv"
     cols = ["word", "lex_pos", "formof", "lemmas", "n_lex", "n_br", "n_pt", "br_label",
             "pt_label", "n_form", "n_form_br", "pt_variant", "br_only", "obscure", "vulgar",
-            "superseded", "name_only", "has_name", "br_lemma", "obscure_lemma"]
+            "superseded", "name_only", "has_name", "br_lemma", "obscure_lemma", "unadapted"]
     n = 0
     with open(out, "w", encoding="utf-8") as fh:
         fh.write("\t".join(cols) + "\n")
@@ -157,6 +187,7 @@ def main():
                 "has_name": int(r["names"] > 0),
                 "br_lemma": int(bool(lem) and all(br_only(x) for x in lem)),
                 "obscure_lemma": int(bool(lem) and all(obscure_only(x) for x in lem)),
+                "unadapted": int(r["n_origin"] > 0 and r["n_unadapted"] == r["n_origin"]),
             }
             fh.write("\t".join(str(row[c]) for c in cols) + "\n")
             n += 1

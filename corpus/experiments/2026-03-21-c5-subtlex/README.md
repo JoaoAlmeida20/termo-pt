@@ -1,8 +1,8 @@
 # 2026-03-21 · SUBTLEX-PT extraction (c5)
 
-The original word-list extraction. **Promoted**: the canonical lists at
-`corpus/words-*.txt` and the ones the app ships (`src/data/*.txt`) are byte-identical
-copies of the two files in this folder — production still runs on this run.
+The original word-list extraction. **Superseded**: these lists were canonical
+(`corpus/words-*.txt` and the app's `src/data/*.txt`) from 2026-03-21 until
+2026-11-26, when `../2026-10-16-autostudy/` (revision 2) was promoted.
 
 ## Run
 

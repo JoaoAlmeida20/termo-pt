@@ -1,3 +1,6 @@
+// Pure, framework-free types. Everything under src/engine/ must stay free of
+// Vue/Vite/DOM imports: it is shared with the versus server (worker/).
+
 export type LetterState = 'correct' | 'present' | 'absent'
 
 export interface EvaluatedLetter {
@@ -10,14 +13,18 @@ export interface EvaluatedGuess {
   letters: EvaluatedLetter[]
 }
 
+/** One submitted guess, evaluated against every board (one entry per board). */
+export interface Row {
+  evaluations: EvaluatedGuess[]
+}
+
 export type GameStatus = 'playing' | 'won' | 'lost'
 
-export interface GameState {
-  dateKey: string
-  answer: string
-  guesses: EvaluatedGuess[]
-  currentInput: string
-  status: GameStatus
+/** The shape of a game: how many boards, how long the words, how many tries. */
+export interface GameSpec {
+  boards: number
+  wordLength: number
+  maxGuesses: number
 }
 
 export interface PlayerStats {
@@ -27,25 +34,4 @@ export interface PlayerStats {
   maxStreak: number
   guessDistribution: number[]
   lastPlayedDate: string
-}
-
-export interface GameConfig {
-  wordLength: number
-  maxGuesses: number
-}
-
-export type GameMode = 'termo' | 'dueto' | 'quarteto'
-
-export interface MultiEvaluatedGuess {
-  evaluations: EvaluatedGuess[]  // one EvaluatedGuess per target word
-}
-
-export interface MultiGameState {
-  dateKey: string
-  mode: GameMode
-  answers: string[]
-  guesses: MultiEvaluatedGuess[]
-  currentInput: string
-  wordStatuses: GameStatus[]
-  status: GameStatus
 }

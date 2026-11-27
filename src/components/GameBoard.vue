@@ -1,24 +1,27 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { EvaluatedGuess, GameConfig, GameStatus } from '../engine/types'
+import type { EvaluatedGuess, EvaluatedLetter, GameStatus } from '../engine/types'
 import TileRow from './TileRow.vue'
 
 const emit = defineEmits<{ 'cursor-jump': [index: number] }>()
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   guesses: EvaluatedGuess[]
-  currentLetters: string[]
-  cursorPosition: number
-  config: GameConfig
-  shakeRow: boolean
+  currentLetters?: string[]
+  cursorPosition?: number
+  wordLength: number
+  maxGuesses: number
+  shakeRow?: boolean
   revealRow: number
-  bounceRow: number
+  bounceRow?: number
   status: GameStatus
-}>()
+  /** false for read-only boards (opponents): no editable row is drawn. */
+  interactive?: boolean
+}>(), { interactive: true, currentLetters: () => [], cursorPosition: 0, shakeRow: false, bounceRow: -1 })
 
 interface RowData {
   type: 'submitted' | 'active' | 'empty'
-  letters?: import('../engine/types').EvaluatedLetter[]
+  letters?: EvaluatedLetter[]
   reveal?: boolean
   bounce?: boolean
   inputLetters?: string[]
@@ -28,7 +31,7 @@ interface RowData {
 
 const rows = computed<RowData[]>(() => {
   const result: RowData[] = []
-  for (let i = 0; i < props.config.maxGuesses; i++) {
+  for (let i = 0; i < props.maxGuesses; i++) {
     if (i < props.guesses.length) {
       result.push({
         type: 'submitted',
@@ -36,7 +39,7 @@ const rows = computed<RowData[]>(() => {
         reveal: i === props.revealRow,
         bounce: i === props.bounceRow,
       })
-    } else if (i === props.guesses.length && props.status === 'playing') {
+    } else if (i === props.guesses.length && props.status === 'playing' && props.interactive) {
       result.push({
         type: 'active',
         inputLetters: props.currentLetters,
@@ -59,7 +62,7 @@ const rows = computed<RowData[]>(() => {
       :letters="row.letters"
       :input-letters="row.type === 'active' ? row.inputLetters : undefined"
       :cursor-index="row.type === 'active' ? row.cursorIndex : undefined"
-      :word-length="config.wordLength"
+      :word-length="wordLength"
       :reveal="row.reveal"
       :bounce="row.bounce"
       :shake="row.shake"

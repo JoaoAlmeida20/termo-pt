@@ -1,0 +1,33 @@
+import { describe, it, expect } from 'vitest'
+import { evaluateGuess } from '../evaluate'
+import { gameStatus, boardStatuses, boardGuesses, defaultMaxGuesses } from '../game'
+import type { Row } from '../types'
+
+const answers = ['corar', 'termo']
+const row = (word: string): Row => ({ evaluations: answers.map((a) => evaluateGuess(word, a)) })
+const spec = { boards: 2, wordLength: 5, maxGuesses: 3 }
+
+describe('game status', () => {
+  it('matches the classic modes', () => {
+    expect([1, 2, 4].map(defaultMaxGuesses)).toEqual([6, 7, 9])
+  })
+
+  it('is playing until every board is solved or guesses run out', () => {
+    expect(gameStatus(spec, [])).toBe('playing')
+    expect(gameStatus(spec, [row('corar')])).toBe('playing')
+    expect(boardStatuses(spec, [row('corar')])).toEqual(['won', 'playing'])
+    expect(gameStatus(spec, [row('corar'), row('termo')])).toBe('won')
+  })
+
+  it('loses unsolved boards when out of guesses', () => {
+    const rows = [row('corar'), row('pulga'), row('pulga')]
+    expect(gameStatus(spec, rows)).toBe('lost')
+    expect(boardStatuses(spec, rows)).toEqual(['won', 'lost'])
+  })
+
+  it('stops showing guesses on a board after it was solved', () => {
+    const rows = [row('pulga'), row('corar'), row('termo')]
+    expect(boardGuesses(rows, 0)).toHaveLength(2)
+    expect(boardGuesses(rows, 1)).toHaveLength(3)
+  })
+})

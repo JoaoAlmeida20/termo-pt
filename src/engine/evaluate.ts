@@ -1,4 +1,4 @@
-import type { EvaluatedGuess, EvaluatedLetter, LetterState, MultiEvaluatedGuess } from './types'
+import type { EvaluatedGuess, EvaluatedLetter, LetterState, Row } from './types'
 import { stripAccents } from './accents'
 
 export function evaluateGuess(
@@ -44,52 +44,48 @@ export function evaluateGuess(
   return { letters }
 }
 
-// Returns per-word LetterState for each letter that has appeared in guesses.
-// Index 0 = word 0, index 1 = word 1, etc.
-export function getMultiKeyboardStates(
-  guesses: MultiEvaluatedGuess[],
-  wordCount: number,
-): Map<string, LetterState[]> {
-  const priority: Record<LetterState, number> = { correct: 2, present: 1, absent: 0 }
-  const map = new Map<string, LetterState[]>()
-
-  for (const multiGuess of guesses) {
-    if (multiGuess.evaluations.length === 0) continue
-    const letterCount = multiGuess.evaluations[0].letters.length
-    for (let li = 0; li < letterCount; li++) {
-      const unaccented = multiGuess.evaluations[0].letters[li].unaccented
-      if (!map.has(unaccented)) {
-        map.set(unaccented, new Array(wordCount).fill('absent') as LetterState[])
-      }
-      const states = map.get(unaccented)!
-      for (let wi = 0; wi < wordCount; wi++) {
-        const ev = multiGuess.evaluations[wi]
-        if (!ev) continue
-        const state = ev.letters[li].state
-        if (priority[state] > priority[states[wi]]) {
-          states[wi] = state
-        }
-      }
-    }
-  }
-
-  return map
+export function isSolved(guess: EvaluatedGuess): boolean {
+  return guess.letters.every((l) => l.state === 'correct')
 }
 
-export function aggregateKeyboardState(
-  guesses: EvaluatedGuess[],
-): Map<string, LetterState> {
-  const priority: Record<LetterState, number> = {
-    correct: 2,
-    present: 1,
-    absent: 0,
+const PATTERN_CHAR: Record<LetterState, string> = { correct: 'C', present: 'P', absent: 'A' }
+const PATTERN_STATE: Record<string, LetterState> = { C: 'correct', P: 'present', A: 'absent' }
+
+/** Letterless encoding of a guess, e.g. "CPAAC". Used to show opponents' progress. */
+export function toPattern(guess: EvaluatedGuess): string {
+  return guess.letters.map((l) => PATTERN_CHAR[l.state]).join('')
+}
+
+/** Inverse of toPattern: an EvaluatedGuess with empty letters. */
+export function fromPattern(pattern: string): EvaluatedGuess {
+  return {
+    letters: [...pattern].map((c) => ({ letter: '', unaccented: '', state: PATTERN_STATE[c] ?? 'absent' })),
   }
-  const map = new Map<string, LetterState>()
-  for (const guess of guesses) {
-    for (const { unaccented, state } of guess.letters) {
-      const current = map.get(unaccented)
-      if (!current || priority[state] > priority[current]) {
-        map.set(unaccented, state)
+}
+
+const PRIORITY: Record<LetterState, number> = { correct: 2, present: 1, absent: 0 }
+
+/**
+ * Best known state of every guessed letter, per board. A letter that appeared in
+ * any guess gets an entry with one state per board (index = board index).
+ */
+export function keyboardStates(rows: Row[], boards: number): Map<string, LetterState[]> {
+  const map = new Map<string, LetterState[]>()
+  for (const row of rows) {
+    if (row.evaluations.length === 0) continue
+    const letterCount = row.evaluations[0].letters.length
+    for (let li = 0; li < letterCount; li++) {
+      const unaccented = row.evaluations[0].letters[li].unaccented
+      let states = map.get(unaccented)
+      if (!states) {
+        states = new Array<LetterState>(boards).fill('absent')
+        map.set(unaccented, states)
+      }
+      for (let bi = 0; bi < boards; bi++) {
+        const ev = row.evaluations[bi]
+        if (!ev) continue
+        const state = ev.letters[li].state
+        if (PRIORITY[state] > PRIORITY[states[bi]]) states[bi] = state
       }
     }
   }

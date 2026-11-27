@@ -39,6 +39,10 @@ jobs:
         run: npm ci
       - name: Build
         run: npm run build
+        env:
+          # Versus server (wss://...workers.dev). Set as a repository variable;
+          # while unset, the VERSUS mode is hidden.
+          VITE_VERSUS_URL: ${{ vars.VITE_VERSUS_URL }}
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

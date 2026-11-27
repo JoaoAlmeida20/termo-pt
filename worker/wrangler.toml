@@ -1,0 +1,24 @@
+# Versus server for termo-pt. The static site stays on GitHub Pages; only the
+# multiplayer lobbies run here (one Durable Object per lobby code).
+name = "termo-pt-versus"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+# Origins allowed to open lobby WebSockets (comma-separated). Localhost/LAN
+# origins are always allowed so `npm run dev` works.
+[vars]
+ALLOWED_ORIGINS = "https://joaoalmeida20.github.io"
+
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "LobbyRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LobbyRoom"]
+
+# Word lists are imported from ../src/data as text.
+[[rules]]
+type = "Text"
+globs = ["**/*.txt"]
+fallthrough = true

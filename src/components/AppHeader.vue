@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 import { RotateCcw, CircleQuestionMark, Info, ChevronDown, ChartNoAxesColumn, Sun, Moon } from '@lucide/vue'
-import type { GameMode } from '../engine/types'
+import type { ModeId } from '../game/modes'
 
-defineProps<{
+const props = defineProps<{
   isDark: boolean
-  currentMode: GameMode
+  currentMode: ModeId
+  modes: ModeId[]
 }>()
 
 const emit = defineEmits<{
@@ -14,7 +15,7 @@ const emit = defineEmits<{
   'show-info': []
   'show-stats': []
   'clear-game': []
-  'change-mode': [GameMode]
+  'change-mode': [ModeId]
 }>()
 
 const isDev = import.meta.env.DEV
@@ -26,7 +27,7 @@ function toggleDropdown() {
   dropdownOpen.value = !dropdownOpen.value
 }
 
-function selectMode(mode: GameMode) {
+function selectMode(mode: ModeId) {
   dropdownOpen.value = false
   emit('change-mode', mode)
 }
@@ -44,7 +45,7 @@ onUnmounted(() => document.removeEventListener('click', onDocumentClick))
 <template>
   <header class="header">
     <div class="header-left">
-      <button v-if="isDev" v-blur-on-click class="icon-btn debug-btn" @click="$emit('clear-game')" aria-label="Debug: limpar jogo" title="Debug: limpar jogo">
+      <button v-if="isDev && currentMode !== 'versus'" v-blur-on-click class="icon-btn debug-btn" @click="$emit('clear-game')" aria-label="Debug: limpar jogo" title="Debug: limpar jogo">
         <RotateCcw :size="20" />
       </button>
       <button v-blur-on-click class="icon-btn" @click="$emit('show-help')" aria-label="Ajuda">
@@ -62,7 +63,7 @@ onUnmounted(() => document.removeEventListener('click', onDocumentClick))
       </button>
       <div v-if="dropdownOpen" class="mode-dropdown">
         <button
-          v-for="m in ['termo', 'dueto', 'quarteto'] as GameMode[]"
+          v-for="m in props.modes"
           :key="m"
           class="dropdown-item"
           :class="{ active: m === currentMode }"
@@ -74,7 +75,7 @@ onUnmounted(() => document.removeEventListener('click', onDocumentClick))
     </div>
 
     <div class="header-right">
-      <button v-blur-on-click class="icon-btn" @click="$emit('show-stats')" aria-label="Estatísticas">
+      <button v-if="currentMode !== 'versus'" v-blur-on-click class="icon-btn" @click="$emit('show-stats')" aria-label="Estatísticas">
         <ChartNoAxesColumn :size="24" />
       </button>
       <button v-blur-on-click class="icon-btn" @click="$emit('toggle-theme')" aria-label="Tema">

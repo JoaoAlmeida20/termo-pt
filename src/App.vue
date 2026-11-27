@@ -1,165 +1,135 @@
 <script setup lang="ts">
-import { ref, computed, watch, watchEffect } from 'vue'
-import confetti from 'canvas-confetti'
-import type { LetterState, GameMode } from './engine/types'
-import { createLocalApi } from './api/gameApi'
-import { useGame } from './composables/useGame'
-import { useMultiGame } from './composables/useMultiGame'
-import { useKeyboard } from './composables/useKeyboard'
+import { ref, computed, watchEffect } from 'vue'
+import type { DailyModeId, ModeId } from './game/modes'
 import { useTheme } from './composables/useTheme'
-import { loadActiveMode, saveActiveMode, loadStats, loadModeStats } from './storage/storage'
+import { loadActiveMode, saveActiveMode, loadVersusIdentity, saveVersusName } from './storage/storage'
+import { versusServerUrl } from './versus/config'
+import { normalizeCode, randomCode, type ErrorCode } from './versus/protocol'
 import AppHeader from './components/AppHeader.vue'
-import GameBoard from './components/GameBoard.vue'
-import MultiGameBoard from './components/MultiGameBoard.vue'
-import Keyboard from './components/Keyboard.vue'
-import StatsModal from './components/StatsModal.vue'
 import HelpModal from './components/HelpModal.vue'
 import InfoModal from './components/InfoModal.vue'
+import VersusMenu from './components/versus/VersusMenu.vue'
+import DailyGame from './views/DailyGame.vue'
+import VersusGame from './views/VersusGame.vue'
 
-const api = createLocalApi()
 const theme = useTheme()
+const versusUrl = versusServerUrl()
 
-// Always instantiate all three game composables (composables cannot be conditional)
-const termoGame = useGame(api)
-const duetGame = useMultiGame('dueto')
-const quartetoGame = useMultiGame('quarteto')
-
-const activeMode = ref<GameMode>(loadActiveMode())
-const showStats = ref(false)
+const lastDaily = ref<DailyModeId>(loadActiveMode())
+const activeMode = ref<ModeId>(lastDaily.value)
 const showHelp = ref(false)
 const showInfo = ref(false)
+const dailyRef = ref<InstanceType<typeof DailyGame> | null>(null)
 
-// Set data-mode attribute on #app for CSS max-width overrides
 watchEffect(() => {
   const appEl = document.getElementById('app')
   if (appEl) appEl.dataset.mode = activeMode.value
 })
 
-// Active game handlers — delegate keyboard to the right game
-const activeHandlers = computed(() => {
-  if (activeMode.value === 'dueto') return duetGame
-  if (activeMode.value === 'quarteto') return quartetoGame
-  return termoGame
-})
+// ---------------------------------------------------------------- versus
 
-useKeyboard({
-  onLetter: (l) => activeHandlers.value.addLetter(l),
-  onEnter: () => activeHandlers.value.submitGuess(),
-  onBackspace: () => activeHandlers.value.removeLetter(),
-  onArrowLeft: () => activeHandlers.value.moveCursor(-1),
-  onArrowRight: () => activeHandlers.value.moveCursor(1),
-})
-
-// Convert termo's Map<string, LetterState> to Map<string, LetterState[]>
-const termoKeyStates = computed<Map<string, LetterState[]>>(() => {
-  const result = new Map<string, LetterState[]>()
-  for (const [k, v] of termoGame.keyboardState.value) {
-    result.set(k, [v])
-  }
-  return result
-})
-
-const currentKeyStates = computed<Map<string, LetterState[]>>(() => {
-  if (activeMode.value === 'dueto') return duetGame.keyboardState.value
-  if (activeMode.value === 'quarteto') return quartetoGame.keyboardState.value
-  return termoKeyStates.value
-})
-
-// Stats data for the modal (mode-specific)
-function loadCurrentStats() {
-  if (activeMode.value === 'dueto') return loadModeStats('dueto', 7)
-  if (activeMode.value === 'quarteto') return loadModeStats('quarteto', 9)
-  return loadStats()
-}
-const currentStats = ref(loadCurrentStats())
-
-function refreshStats() {
-  currentStats.value = loadCurrentStats()
+interface VersusTarget {
+  code: string
+  create: boolean
+  /** Remounts VersusGame for every new attempt. */
+  attempt: number
 }
 
-const currentAnswers = computed<string[]>(() => {
-  if (activeMode.value === 'dueto') return duetGame.answers
-  if (activeMode.value === 'quarteto') return quartetoGame.answers
-  return [termoGame.answer]
-})
+const identity = ref(versusUrl ? loadVersusIdentity() : null)
+const versus = ref<VersusTarget | null>(null)
+const menu = ref<{ code?: string; error?: string } | null>(null)
+let attempts = 0
 
-const currentShareText = computed(() => {
-  if (activeMode.value === 'dueto') return duetGame.generateShareText()
-  if (activeMode.value === 'quarteto') return quartetoGame.generateShareText()
-  return termoGame.generateShareText()
-})
-
-const currentGameStatus = computed(() => {
-  if (activeMode.value === 'dueto') return duetGame.status.value
-  if (activeMode.value === 'quarteto') return quartetoGame.status.value
-  return termoGame.status.value
-})
-
-const currentGuessCount = computed(() => {
-  if (activeMode.value === 'dueto') return duetGame.guesses.value.length
-  if (activeMode.value === 'quarteto') return quartetoGame.guesses.value.length
-  return termoGame.guesses.value.length
-})
-
-// Confetti + stats modal for Termo
-watch(termoGame.bounceRow, (row) => {
-  if (row >= 0 && activeMode.value === 'termo') {
-    confetti({
-      particleCount: 150,
-      spread: 90,
-      origin: { y: 1.0 },
-      angle: 90,
-      startVelocity: 60,
-    })
-  }
-})
-
-watch(termoGame.status, (s) => {
-  if (s === 'playing' || activeMode.value !== 'termo') return
-  const delay = s === 'won' ? 3800 : 1800
-  setTimeout(() => {
-    refreshStats()
-    showStats.value = true
-  }, delay)
-})
-
-// Confetti + stats modal for multi-game modes
-function handleMultiGameEnd(mode: 'dueto' | 'quarteto', s: string) {
-  if (activeMode.value !== mode) return
-  if (s === 'won') {
-    const flipDuration = (5 - 1) * 300 + 600 + 200
-    setTimeout(() => {
-      confetti({
-        particleCount: 150,
-        spread: 90,
-        origin: { y: 1.0 },
-        angle: 90,
-        startVelocity: 60,
-      })
-    }, flipDuration)
-    setTimeout(() => {
-      refreshStats()
-      showStats.value = true
-    }, 3800)
-  } else if (s === 'lost') {
-    setTimeout(() => {
-      refreshStats()
-      showStats.value = true
-    }, 1800)
+// The tab remembers which lobby it is in, so a refresh rejoins directly while a
+// freshly opened invite link first asks for a name.
+const ACTIVE_LOBBY_KEY = 'termo-pt-versus-lobby'
+function rememberLobby(code: string | null) {
+  try {
+    if (code) sessionStorage.setItem(ACTIVE_LOBBY_KEY, code)
+    else sessionStorage.removeItem(ACTIVE_LOBBY_KEY)
+  } catch {
+    // ignore
   }
 }
 
-watch(duetGame.status, (s) => handleMultiGameEnd('dueto', s))
-watch(quartetoGame.status, (s) => handleMultiGameEnd('quarteto', s))
+function setUrlCode(code: string | null) {
+  const url = new URL(location.href)
+  if (code) url.searchParams.set('versus', code)
+  else url.searchParams.delete('versus')
+  history.replaceState(null, '', url)
+}
 
-function changeMode(mode: GameMode) {
-  showStats.value = false
+function enterVersus(code: string, create: boolean) {
+  versus.value = { code, create, attempt: ++attempts }
+  activeMode.value = 'versus'
+  menu.value = null
+  setUrlCode(code)
+  rememberLobby(code)
+}
+
+function exitVersus() {
+  versus.value = null
+  activeMode.value = lastDaily.value
+  setUrlCode(null)
+  rememberLobby(null)
+}
+
+const FAILURE_TEXT: Partial<Record<ErrorCode, string>> = {
+  'not-found': 'Essa sala não existe (ou já fechou).',
+  full: 'Essa sala está cheia.',
+  replaced: 'Entraste nesta sala noutro separador.',
+  version: 'Há uma versão nova do jogo. Recarrega a página.',
+}
+
+function onVersusFailed(code: ErrorCode, message: string) {
+  const target = versus.value
+  if (!target) return
+  if (code === 'code-taken' && target.create) {
+    enterVersus(randomCode(), true)
+    return
+  }
+  exitVersus()
+  menu.value = { code: target.code, error: FAILURE_TEXT[code] ?? message }
+}
+
+function createLobby(name: string) {
+  saveVersusName(name)
+  identity.value = loadVersusIdentity()
+  enterVersus(randomCode(), true)
+}
+
+function joinLobby(code: string, name: string) {
+  saveVersusName(name)
+  identity.value = loadVersusIdentity()
+  enterVersus(code, false)
+}
+
+// Invite links: ?versus=CODE
+const linked = versusUrl ? normalizeCode(new URLSearchParams(location.search).get('versus') ?? '') : null
+if (linked) {
+  let rejoin = false
+  try {
+    rejoin = sessionStorage.getItem(ACTIVE_LOBBY_KEY) === linked
+  } catch {
+    // ignore
+  }
+  if (rejoin) enterVersus(linked, false)
+  else menu.value = { code: linked }
+}
+
+// ---------------------------------------------------------------- modes
+
+const modes = computed<ModeId[]>(() => (versusUrl ? ['termo', 'dueto', 'quarteto', 'versus'] : ['termo', 'dueto', 'quarteto']))
+
+function changeMode(mode: ModeId) {
+  if (mode === 'versus') {
+    if (activeMode.value !== 'versus') menu.value = {}
+    return
+  }
+  if (versus.value) exitVersus()
   saveActiveMode(mode)
+  lastDaily.value = mode
   activeMode.value = mode
-}
-
-function clearGame() {
-  activeHandlers.value.resetGame()
 }
 </script>
 
@@ -167,57 +137,36 @@ function clearGame() {
   <AppHeader
     :is-dark="theme.isDark.value"
     :current-mode="activeMode"
+    :modes="modes"
     @toggle-theme="theme.toggle"
     @show-help="showHelp = true"
     @show-info="showInfo = true"
-    @show-stats="refreshStats(); showStats = true"
-    @clear-game="clearGame"
+    @show-stats="dailyRef?.openStats()"
+    @clear-game="dailyRef?.reset()"
     @change-mode="changeMode"
   />
 
-  <GameBoard
-    v-if="activeMode === 'termo'"
-    :guesses="termoGame.guesses.value"
-    :current-letters="termoGame.currentLetters.value"
-    :cursor-position="termoGame.cursorPosition.value"
-    :config="termoGame.config"
-    :shake-row="termoGame.shakeRow.value"
-    :reveal-row="termoGame.revealRow.value"
-    :bounce-row="termoGame.bounceRow.value"
-    :status="termoGame.status.value"
-    @cursor-jump="termoGame.jumpCursor($event)"
+  <VersusGame
+    v-if="activeMode === 'versus' && versus && versusUrl && identity"
+    :key="versus.attempt"
+    :server-url="versusUrl"
+    :code="versus.code"
+    :create="versus.create"
+    :player-id="identity.playerId"
+    :name="identity.name"
+    @leave="exitVersus"
+    @failed="onVersusFailed"
   />
+  <DailyGame v-else-if="activeMode !== 'versus'" ref="dailyRef" :key="activeMode" :mode="activeMode" />
 
-  <MultiGameBoard
-    v-else
-    :mode="activeMode"
-    :guesses="activeMode === 'dueto' ? duetGame.guesses.value : quartetoGame.guesses.value"
-    :word-statuses="activeMode === 'dueto' ? duetGame.wordStatuses.value : quartetoGame.wordStatuses.value"
-    :overall-status="activeMode === 'dueto' ? duetGame.status.value : quartetoGame.status.value"
-    :current-letters="activeMode === 'dueto' ? duetGame.currentLetters.value : quartetoGame.currentLetters.value"
-    :cursor-position="activeMode === 'dueto' ? duetGame.cursorPosition.value : quartetoGame.cursorPosition.value"
-    :config="activeMode === 'dueto' ? duetGame.config : quartetoGame.config"
-    :shake-row="activeMode === 'dueto' ? duetGame.shakeRow.value : quartetoGame.shakeRow.value"
-    :reveal-row="activeMode === 'dueto' ? duetGame.revealRow.value : quartetoGame.revealRow.value"
-    :bounce-rows="activeMode === 'dueto' ? duetGame.bounceRows.value : quartetoGame.bounceRows.value"
-    @cursor-jump="(activeMode === 'dueto' ? duetGame : quartetoGame).jumpCursor($event)"
-  />
-
-  <Keyboard
-    :keyboard-state="currentKeyStates"
-    @key="activeHandlers.addLetter"
-    @enter="activeHandlers.submitGuess"
-    @backspace="activeHandlers.removeLetter"
-  />
-
-  <StatsModal
-    v-if="showStats"
-    :stats="currentStats"
-    :game-status="currentGameStatus"
-    :guess-count="currentGuessCount"
-    :share-text="currentShareText"
-    :answers="currentAnswers"
-    @close="showStats = false"
+  <VersusMenu
+    v-if="menu && identity"
+    :name="identity.name"
+    :code="menu.code"
+    :error="menu.error"
+    @close="menu = null"
+    @create="createLobby"
+    @join="joinLobby"
   />
   <HelpModal v-if="showHelp" @close="showHelp = false" />
   <InfoModal v-if="showInfo" @close="showInfo = false" />

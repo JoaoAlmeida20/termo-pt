@@ -1,97 +1,114 @@
-import type { GameState, PlayerStats, MultiGameState, GameMode } from '../engine/types'
+import type { PlayerStats, Row, EvaluatedGuess } from '../engine/types'
+import { defaultStats } from '../game/stats'
+import { isDailyMode, type DailyModeId } from '../game/modes'
 
-const GAME_STATE_KEY = 'termo-pt-game'
-const STATS_KEY = 'termo-pt-stats'
 const ACTIVE_MODE_KEY = 'termo-pt-mode'
+const PLAYER_KEY = 'termo-pt-player'
 
-export function loadGameState(): GameState | null {
-  const raw = localStorage.getItem(GAME_STATE_KEY)
-  if (!raw) return null
+export interface SavedGame {
+  v: 2
+  dateKey: string
+  rows: Row[]
+  currentInput: string
+}
+
+function readJson(key: string): unknown {
   try {
-    return JSON.parse(raw)
+    const raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : null
   } catch {
     return null
   }
 }
 
-export function saveGameState(state: GameState): void {
-  localStorage.setItem(GAME_STATE_KEY, JSON.stringify(state))
-}
-
-export function loadStats(): PlayerStats {
-  const raw = localStorage.getItem(STATS_KEY)
-  if (!raw) return defaultStats()
+function writeJson(key: string, value: unknown): void {
   try {
-    return JSON.parse(raw)
+    localStorage.setItem(key, JSON.stringify(value))
   } catch {
-    return defaultStats()
+    // storage full or blocked: the game still works, it just won't persist
   }
 }
 
-export function saveStats(stats: PlayerStats): void {
-  localStorage.setItem(STATS_KEY, JSON.stringify(stats))
-}
-
-function defaultStats(): PlayerStats {
-  return {
-    gamesPlayed: 0,
-    gamesWon: 0,
-    currentStreak: 0,
-    maxStreak: 0,
-    guessDistribution: [0, 0, 0, 0, 0, 0],
-    lastPlayedDate: '',
+/**
+ * Reads a saved game, migrating the pre-refactor formats:
+ * - termo:  { dateKey, guesses: EvaluatedGuess[], currentInput, ... }
+ * - multi:  { dateKey, guesses: { evaluations: EvaluatedGuess[] }[], currentInput, ... }
+ */
+export function loadGame(key: string): SavedGame | null {
+  const data = readJson(key) as Record<string, unknown> | null
+  if (!data || typeof data.dateKey !== 'string') return null
+  const currentInput = typeof data.currentInput === 'string' ? data.currentInput : ''
+  if (data.v === 2 && Array.isArray(data.rows)) {
+    return { v: 2, dateKey: data.dateKey, rows: data.rows as Row[], currentInput }
   }
-}
-
-function defaultModeStats(maxGuesses: number): PlayerStats {
-  return {
-    gamesPlayed: 0,
-    gamesWon: 0,
-    currentStreak: 0,
-    maxStreak: 0,
-    guessDistribution: new Array(maxGuesses).fill(0),
-    lastPlayedDate: '',
+  if (Array.isArray(data.guesses)) {
+    const rows: Row[] = (data.guesses as unknown[]).map((g) =>
+      g && typeof g === 'object' && 'evaluations' in g
+        ? (g as Row)
+        : { evaluations: [g as EvaluatedGuess] },
+    )
+    return { v: 2, dateKey: data.dateKey, rows, currentInput }
   }
+  return null
 }
 
-export function loadMultiGameState(mode: string): MultiGameState | null {
-  const raw = localStorage.getItem(`termo-pt-game-${mode}`)
-  if (!raw) return null
+export function saveGame(key: string, game: SavedGame): void {
+  writeJson(key, game)
+}
+
+export function loadStats(key: string, maxGuesses: number): PlayerStats {
+  const stats = readJson(key) as PlayerStats | null
+  if (!stats || !Array.isArray(stats.guessDistribution)) return defaultStats(maxGuesses)
+  if (stats.guessDistribution.length !== maxGuesses) {
+    stats.guessDistribution = new Array(maxGuesses).fill(0)
+  }
+  return stats
+}
+
+export function saveStats(key: string, stats: PlayerStats): void {
+  writeJson(key, stats)
+}
+
+export function loadActiveMode(): DailyModeId {
   try {
-    return JSON.parse(raw)
+    const raw = localStorage.getItem(ACTIVE_MODE_KEY)
+    return isDailyMode(raw) ? raw : 'termo'
   } catch {
-    return null
+    return 'termo'
   }
 }
 
-export function saveMultiGameState(mode: string, state: MultiGameState): void {
-  localStorage.setItem(`termo-pt-game-${mode}`, JSON.stringify(state))
-}
-
-export function loadModeStats(mode: string, maxGuesses: number): PlayerStats {
-  const raw = localStorage.getItem(`termo-pt-stats-${mode}`)
-  if (!raw) return defaultModeStats(maxGuesses)
+export function saveActiveMode(mode: DailyModeId): void {
   try {
-    const stats = JSON.parse(raw) as PlayerStats
-    if (stats.guessDistribution.length !== maxGuesses) {
-      stats.guessDistribution = new Array(maxGuesses).fill(0)
-    }
-    return stats
+    localStorage.setItem(ACTIVE_MODE_KEY, mode)
   } catch {
-    return defaultModeStats(maxGuesses)
+    // ignore
   }
 }
 
-export function saveModeStats(mode: string, stats: PlayerStats): void {
-  localStorage.setItem(`termo-pt-stats-${mode}`, JSON.stringify(stats))
+export interface VersusIdentity {
+  playerId: string
+  name: string
 }
 
-export function loadActiveMode(): GameMode {
-  const raw = localStorage.getItem(ACTIVE_MODE_KEY)
-  if (raw === 'dueto' || raw === 'quarteto') return raw
-  return 'termo'
+// crypto.randomUUID needs a secure context; getRandomValues also works over plain
+// http (e.g. testing from a phone on the LAN).
+function randomId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-export function saveActiveMode(mode: GameMode): void {
-  localStorage.setItem(ACTIVE_MODE_KEY, mode)
+/** Stable per-browser identity for versus lobbies (used to rejoin after a refresh). */
+export function loadVersusIdentity(): VersusIdentity {
+  const saved = readJson(PLAYER_KEY) as Partial<VersusIdentity> | null
+  const identity: VersusIdentity = {
+    playerId: typeof saved?.playerId === 'string' ? saved.playerId : randomId(),
+    name: typeof saved?.name === 'string' && saved.name ? saved.name : `Jogador ${Math.floor(Math.random() * 900 + 100)}`,
+  }
+  writeJson(PLAYER_KEY, identity)
+  return identity
+}
+
+export function saveVersusName(name: string): void {
+  writeJson(PLAYER_KEY, { ...loadVersusIdentity(), name })
 }

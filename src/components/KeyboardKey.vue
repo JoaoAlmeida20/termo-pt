@@ -4,7 +4,7 @@ import type { LetterState } from '../engine/types'
 
 const props = defineProps<{
   label: string
-  states?: LetterState[]  // undefined = unguessed; length 1 = termo; 2 = dueto; 4 = quarteto
+  states?: LetterState[]  // undefined = unguessed; one state per board
   wide?: boolean
 }>()
 
@@ -27,8 +27,14 @@ const singleState = computed<LetterState | undefined>(() => {
 
 const segments = computed(() => {
   if (!isSplit.value || !props.states) return []
-  const positions = segmentPositions[props.states.length] ?? []
-  return props.states.map((state, i) => ({ state, position: positions[i] ?? '' }))
+  const n = props.states.length
+  const positions = segmentPositions[n]
+  return props.states.map((state, i) => ({
+    state,
+    position: positions?.[i] ?? 'slice',
+    // Any other board count: equal vertical slices
+    style: positions ? undefined : { left: `${(i * 100) / n}%`, width: `${100 / n}%`, top: 0, height: '100%' },
+  }))
 })
 </script>
 
@@ -44,10 +50,11 @@ const segments = computed(() => {
     @mousedown.prevent
   >
     <span
-      v-for="seg in segments"
-      :key="seg.position"
+      v-for="(seg, i) in segments"
+      :key="i"
       class="key-segment"
       :class="[`key-segment--${seg.position}`, `key-segment--${seg.state}`]"
+      :style="seg.style"
     />
     <span class="key-label">{{ label }}</span>
   </button>

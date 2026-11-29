@@ -84,7 +84,8 @@ def opensubs(lang):
 
 
 # Leipzig corpora split by country. The PT/BR ratio uses the news pair only
-# (same register); the PT web corpus only feeds familiarity.
+# (same register); the PT web corpus only feeds the proper-noun rule (with the
+# PT news corpus, via leipzig_cased).
 LEIPZIG_PT_NEWS = ["por-pt_newscrawl_2011_300K"]
 LEIPZIG_BR_NEWS = ["por-br_newscrawl_2011_300K"]
 LEIPZIG_PT_WEB = ["por-pt_web_2015_300K"]

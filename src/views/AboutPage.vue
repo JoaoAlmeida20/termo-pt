@@ -34,17 +34,17 @@ interface Source {
 const UMINHO_LEXICAL = 'https://www.psi.uminho.pt/pt/CIPsi/Laboratorios_Investigacao/Psicolinguistica/Paginas/Bases_Lexiais_Estudos_Normativos.aspx'
 
 const SOURCES: Source[] = [
-  { name: 'SUBTLEX-PT', url: UMINHO_LEXICAL, by: 'Universidade do Minho', note: 'familiaridade das palavras' },
-  { name: 'P-PAL', url: 'https://p-pal.di.uminho.pt/', by: 'Universidade do Minho', note: 'familiaridade das palavras' },
+  { name: 'SUBTLEX-PT', url: UMINHO_LEXICAL, by: 'Universidade do Minho', note: 'familiaridade e formas verbais' },
+  { name: 'P-PAL', url: 'http://p-pal.di.uminho.pt/tools', by: 'Universidade do Minho', note: 'familiaridade' },
   { name: 'ESCOLEX', url: UMINHO_LEXICAL, by: 'Universidade do Minho', note: 'comparação' },
-  { name: 'Dicionário e listas de palavras pt_PT', url: 'https://natura.di.uminho.pt/wiki/doku.php?id=dicionarios:main', by: 'Projecto Natura, Universidade do Minho', note: 'GPL/LGPL/MPL' },
-  { name: 'Dicionário VERO pt_BR', url: 'https://extensions.libreoffice.org/en/extensions/show/vero-verificador-ortografico-e-hifenizador-em-portugues-do-brasil', by: 'Raimundo Santos Moura e equipa VERO', note: 'LGPLv3/MPL' },
-  { name: 'OpenSubtitles', url: 'https://www.opensubtitles.org/', by: 'frequências de 2018 via hermitdave/FrequencyWords', note: 'CC BY-SA 4.0' },
-  { name: 'Corpora AC/DC', url: 'https://www.linguateca.pt/ACDC/', by: 'Linguateca' },
-  { name: 'CORLEX', url: 'https://clul.ulisboa.pt/recurso/lexico-multifuncional-computorizado-do-portugues-contemporaneo', by: 'Centro de Linguística da Universidade de Lisboa' },
-  { name: 'Leipzig Corpora Collection', url: 'https://wortschatz.uni-leipzig.de/en/download/Portuguese', by: 'Universidade de Leipzig', note: 'notícias e web' },
-  { name: 'Wiktionary', url: 'https://kaikki.org/dictionary/Portuguese/', by: 'via kaikki.org', note: 'CC BY-SA' },
-  { name: 'LanguageTool', url: 'https://github.com/languagetool-org/languagetool', by: 'alternâncias pt-PT/pt-BR', note: 'avaliação, LGPL' },
+  { name: 'Dicionário e listas de palavras pt_PT', url: 'https://natura.di.uminho.pt/wiki/doku.php?id=dicionarios:main', by: 'Projecto Natura, Universidade do Minho', note: 'palavras aceites, ortografia e formas' },
+  { name: 'Dicionário VERO pt_BR', url: 'https://extensions.libreoffice.org/en/extensions/show/vero-verificador-ortografico-e-hifenizador-em-portugues-do-brasil', by: 'Raimundo Santos Moura e equipa VERO', note: 'palavras candidatas' },
+  { name: 'FrequencyWords', url: 'https://github.com/hermitdave/FrequencyWords', by: 'hermitdave, a partir do OpenSubtitles 2018', note: 'familiaridade e brasileirismos' },
+  { name: 'Corpora AC/DC', url: 'https://www.linguateca.pt/ACDC/', by: 'Linguateca', note: 'brasileirismos' },
+  { name: 'CORLEX', url: 'https://clul.ulisboa.pt/recurso/lexico-multifuncional-computorizado-do-portugues-contemporaneo', by: 'Centro de Linguística da Universidade de Lisboa', note: 'avaliação' },
+  { name: 'Leipzig Corpora Collection', url: 'https://wortschatz.uni-leipzig.de/en/download/por', by: 'Universidade de Leipzig', note: 'familiaridade, brasileirismos e nomes próprios' },
+  { name: 'Wiktionary', url: 'https://kaikki.org/dictionary/Portuguese/', by: 'via kaikki.org', note: 'formas verbais, estrangeirismos e brasileirismos' },
+  { name: 'LanguageTool', url: 'https://github.com/languagetool-org/languagetool', by: 'alternâncias pt-PT/pt-BR', note: 'avaliação' },
 ]
 
 /** APA references: text before the italic part, the italic part (journal or proceedings), the rest, a link. */
@@ -60,7 +60,7 @@ const REFERENCES: Reference[] = [
   { key: 'barreto2004', before: 'Barreto, F., & Amaro, R. (2004). Multifunctional computational lexicon of contemporary Portuguese: An available resource for multitype applications. In ', em: "Proceedings of the Fourth International Conference on Language Resources and Evaluation (LREC'04)", after: '. ELRA.', url: 'https://aclanthology.org/L04-1163/' },
   { key: 'goldhahn2012', before: 'Goldhahn, D., Eckart, T., & Quasthoff, U. (2012). Building large monolingual dictionaries at the Leipzig Corpora Collection: From 100 to 200 languages. In ', em: "Proceedings of the Eighth International Conference on Language Resources and Evaluation (LREC'12)", after: ' (pp. 759–765). ELRA.', url: 'https://aclanthology.org/L12-1154/' },
   { key: 'lison2018', before: 'Lison, P., Tiedemann, J., & Kouylekov, M. (2018). OpenSubtitles2018: Statistical rescoring of sentence alignments in large, noisy parallel corpora. In ', em: 'Proceedings of the Eleventh International Conference on Language Resources and Evaluation (LREC 2018)', after: '. ELRA.', url: 'https://aclanthology.org/L18-1275/' },
-  { key: 'santos2000', before: 'Santos, D., & Bick, E. (2000). Providing Internet access to Portuguese corpora: The AC/DC project. In ', em: 'Proceedings of the Second International Conference on Language Resources and Evaluation (LREC 2000)', after: ' (pp. 205–210). ELRA.' },
+  { key: 'santos2000', before: 'Santos, D., & Bick, E. (2000). Providing Internet access to Portuguese corpora: The AC/DC project. In ', em: "Proceedings of the Second International Conference on Language Resources and Evaluation (LREC'00)", after: '. ELRA.', url: 'https://aclanthology.org/L00-1064/' },
   { key: 'soares2014a', before: 'Soares, A. P., Iriarte, Á., de Almeida, J. J., Simões, A., Costa, A., França, P., Machado, J., & Comesaña, M. (2014). Procura-PALavras (P-PAL): Uma nova medida de frequência lexical do português europeu contemporâneo. ', em: 'Psicologia: Reflexão e Crítica, 27', after: '(1), 110–123.', url: 'https://doi.org/10.1590/S0102-79722014000100013' },
   { key: 'soares2014b', before: 'Soares, A. P., Medeiros, J. C., Simões, A., Machado, J., Costa, A., Iriarte, Á., de Almeida, J. J., Pinheiro, A. P., & Comesaña, M. (2014). ESCOLEX: A grade-level lexical database from European Portuguese elementary to middle school textbooks. ', em: 'Behavior Research Methods, 46', after: '(1), 240–253.', url: 'https://doi.org/10.3758/s13428-013-0350-1' },
   { key: 'soares2015', before: 'Soares, A. P., Machado, J., Costa, A., Iriarte, Á., Simões, A., de Almeida, J. J., Comesaña, M., & Perea, M. (2015). On the advantages of word frequency and contextual diversity measures extracted from subtitles: The case of Portuguese. ', em: 'Quarterly Journal of Experimental Psychology, 68', after: '(4), 680–696.', url: 'https://doi.org/10.1080/17470218.2014.964271' },

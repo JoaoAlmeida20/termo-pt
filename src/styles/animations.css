@@ -84,3 +84,51 @@
 .shake {
   animation: shake 0.6s ease;
 }
+
+/* Icon swaps (copy → check, waiting → ready): <Transition name="icon-swap" mode="out-in"> */
+/* out-in runs these back to back: a quick exit, then a slightly springy entrance (~240ms in all). */
+.icon-swap-leave-active {
+  transition: transform 0.09s ease-in, opacity 0.09s ease-in;
+}
+
+.icon-swap-enter-active {
+  transition: transform 0.15s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.1s ease-out;
+}
+
+.icon-swap-enter-from {
+  opacity: 0;
+  transform: scale(0.4) rotate(-45deg);
+}
+
+.icon-swap-leave-to {
+  opacity: 0;
+  transform: scale(0.4) rotate(45deg);
+}
+
+/* Button label swaps: <Transition name="label-swap" mode="out-in"> */
+.label-swap-leave-active {
+  transition: transform 0.08s ease-in, opacity 0.08s ease-in;
+}
+
+.label-swap-enter-active {
+  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.3, 1), opacity 0.12s ease-out;
+}
+
+.label-swap-enter-from {
+  opacity: 0;
+  transform: translateY(40%);
+}
+
+.label-swap-leave-to {
+  opacity: 0;
+  transform: translateY(-40%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-swap-enter-active,
+  .icon-swap-leave-active,
+  .label-swap-enter-active,
+  .label-swap-leave-active {
+    transition: none;
+  }
+}

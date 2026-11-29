@@ -1,51 +1,57 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import type { LetterState } from '../engine/types'
+import { DAILY_MODES, isDailyMode, type ModeId } from '../game/modes'
 import ModalOverlay from './ModalOverlay.vue'
+import Tile from './Tile.vue'
+
+const props = defineProps<{ mode: ModeId }>()
 
 defineEmits<{
   close: []
 }>()
+
+const daily = computed(() => (isDailyMode(props.mode) ? DAILY_MODES[props.mode] : null))
+
+const intro = computed(() => {
+  const d = daily.value
+  if (!d) return 'Todos recebem a mesma palavra. Ganha quem acertar primeiro.'
+  const { boards, maxGuesses } = d.spec
+  if (boards === 1) return `Adivinha a palavra em ${maxGuesses} tentativas.`
+  return `Adivinha ${boards} palavras ao mesmo tempo, em ${maxGuesses} tentativas. Cada tentativa conta para todos os quadros.`
+})
+
+const examples: { word: string; at: number; state: LetterState; text: string }[] = [
+  { word: 'falar', at: 0, state: 'correct', text: 'está na palavra e na posição certa.' },
+  { word: 'casas', at: 1, state: 'present', text: 'está na palavra, noutra posição.' },
+  { word: 'pedra', at: 4, state: 'absent', text: 'não está na palavra.' },
+]
 </script>
 
 <template>
   <ModalOverlay @close="$emit('close')">
-    <h2 class="help-title">Como Jogar</h2>
-    <p>Adivinha a palavra em 6 tentativas.</p>
-    <p>Cada tentativa tem de ser uma palavra válida de 5 letras. Carrega em Enter para submeter.</p>
-    <p>Depois de submeter, as cores das letras mudam para mostrar o quão perto está da palavra.</p>
+    <h2 class="help-title">Como jogar</h2>
+    <p>{{ intro }}</p>
+    <p>Cada tentativa tem de ser uma palavra válida de 5 letras. As cores mostram o quão perto estás.</p>
+    <p v-if="daily && daily.spec.boards > 1">No teclado, cada tecla divide-se em {{ daily.spec.boards }} cores, uma por quadro.</p>
+    <p v-if="!daily">O anfitrião escolhe o número de rondas e de tentativas.</p>
 
     <div class="examples">
-      <p><strong>Exemplos</strong></p>
-
-      <div class="example-row">
-        <div class="ex-tile ex-correct">F</div>
-        <div class="ex-tile">A</div>
-        <div class="ex-tile">L</div>
-        <div class="ex-tile">A</div>
-        <div class="ex-tile">R</div>
-      </div>
-      <p class="example-desc">A letra <strong>F</strong> está na palavra e na posição correta.</p>
-
-      <div class="example-row">
-        <div class="ex-tile">C</div>
-        <div class="ex-tile ex-present">A</div>
-        <div class="ex-tile">S</div>
-        <div class="ex-tile">A</div>
-        <div class="ex-tile">S</div>
-      </div>
-      <p class="example-desc">A letra <strong>A</strong> está na palavra mas numa posição diferente.</p>
-
-      <div class="example-row">
-        <div class="ex-tile">P</div>
-        <div class="ex-tile">E</div>
-        <div class="ex-tile">D</div>
-        <div class="ex-tile">R</div>
-        <div class="ex-tile ex-absent">A</div>
-      </div>
-      <p class="example-desc">A letra <strong>A</strong> não está na palavra.</p>
+      <template v-for="ex in examples" :key="ex.word">
+        <div class="example-row">
+          <Tile
+            v-for="(ch, i) in ex.word"
+            :key="i"
+            :letter="ch"
+            :state="i === ex.at ? ex.state : 'empty'"
+          />
+        </div>
+        <p class="example-desc"><strong>{{ ex.word[ex.at].toUpperCase() }}</strong> {{ ex.text }}</p>
+      </template>
     </div>
 
     <div class="accent-note">
-      <p><strong>Nota sobre acentos:</strong> Não é preciso escrever acentos ou ç. Basta escrever a letra sem acento (por exemplo, escreve "cacao" para "cação"). As letras com acento aparecem automaticamente depois de submeter.</p>
+      <p>Acentos e ç são preenchidos automaticamente: escreve "cacao" para "cação".</p>
     </div>
   </ModalOverlay>
 </template>
@@ -65,7 +71,8 @@ p {
 .examples {
   margin-top: 16px;
   border-top: 1px solid var(--color-header-border);
-  padding-top: 16px;
+  padding-top: 8px;
+  --tile-size: 40px;
 }
 
 .example-row {
@@ -74,33 +81,8 @@ p {
   margin: 8px 0;
 }
 
-.ex-tile {
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  font-weight: 700;
-  border: 2px solid var(--color-tile-border);
-}
-
-.ex-correct {
-  background-color: var(--color-correct);
-  color: var(--color-tile-text);
-  border-color: var(--color-correct);
-}
-
-.ex-present {
-  background-color: var(--color-present);
-  color: var(--color-tile-text);
-  border-color: var(--color-present);
-}
-
-.ex-absent {
-  background-color: var(--color-absent);
-  color: var(--color-tile-text);
-  border-color: var(--color-absent);
+.example-row :deep(.tile) {
+  cursor: default;
 }
 
 .example-desc {

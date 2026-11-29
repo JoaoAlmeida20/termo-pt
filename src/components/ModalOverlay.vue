@@ -1,23 +1,62 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { X } from '@lucide/vue'
 
 const emit = defineEmits<{
   close: []
 }>()
 
+const modal = ref<HTMLElement | null>(null)
+const titleId = `modal-title-${Math.random().toString(36).slice(2, 8)}`
+let returnFocus: HTMLElement | null = null
+
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
+
 function handleKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') emit('close')
+  // Only the topmost modal reacts.
+  const all = document.querySelectorAll('.modal')
+  if (all[all.length - 1] !== modal.value) return
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    emit('close')
+    return
+  }
+  if (e.key !== 'Tab' || !modal.value) return
+  const items = Array.from(modal.value.querySelectorAll<HTMLElement>(FOCUSABLE))
+  if (!items.length) return
+  const first = items[0]
+  const last = items[items.length - 1]
+  const active = document.activeElement
+  if (e.shiftKey && (active === first || !modal.value.contains(active))) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && (active === last || !modal.value.contains(active))) {
+    e.preventDefault()
+    first.focus()
+  }
 }
 
-onMounted(() => window.addEventListener('keydown', handleKeydown))
-onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
+onMounted(() => {
+  // Hand focus back only to keyboard users; after a mouse click, a focused header
+  // button would swallow the next Enter meant for the game.
+  const active = document.activeElement
+  returnFocus = active instanceof HTMLElement && active.matches(':focus-visible') ? active : null
+  const heading = modal.value?.querySelector('h2')
+  if (heading && !heading.id) heading.id = titleId
+  modal.value?.setAttribute('aria-labelledby', heading?.id ?? '')
+  modal.value?.focus({ preventScroll: true })
+  window.addEventListener('keydown', handleKeydown)
+})
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
+  if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true })
+})
 </script>
 
 <template>
   <Teleport to="body">
     <div class="overlay" @click.self="emit('close')">
-      <div class="modal">
+      <div ref="modal" class="modal" role="dialog" aria-modal="true" tabindex="-1">
         <button v-blur-on-click class="close-btn" @click="emit('close')" aria-label="Fechar">
           <X :size="20" />
         </button>
@@ -48,15 +87,17 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
   max-height: 90vh;
   overflow-y: auto;
   position: relative;
+  outline: none;
 }
 
 .close-btn {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 8px;
+  right: 8px;
   background: none;
   color: var(--color-text);
-  padding: 4px;
+  padding: 8px;
   display: flex;
+  border-radius: 4px;
 }
 </style>

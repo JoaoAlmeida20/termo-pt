@@ -31,7 +31,7 @@ const cleanName = computed(() => name.value.trim())
     <p v-if="error" class="error">{{ error }}</p>
 
     <label class="label" for="vm-name">O teu nome</label>
-    <input id="vm-name" v-model="name" class="input" :maxlength="LIMITS.nameLength" @keydown.stop />
+    <input id="vm-name" v-model="name" class="input" :maxlength="LIMITS.nameLength" />
 
     <button v-blur-on-click class="btn btn--primary" :disabled="!cleanName" @click="emit('create', cleanName)">
       Criar sala
@@ -48,7 +48,6 @@ const cleanName = computed(() => name.value.trim())
         autocapitalize="characters"
         autocomplete="off"
         spellcheck="false"
-        @keydown.stop
       />
       <button v-blur-on-click type="submit" class="btn btn--secondary" :disabled="!validCode || !cleanName">Entrar</button>
     </form>

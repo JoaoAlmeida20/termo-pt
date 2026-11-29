@@ -13,6 +13,12 @@ const props = defineProps<{
   waiting?: boolean
 }>()
 
+const STATE_LABELS: Partial<Record<string, string>> = {
+  correct: 'certa',
+  present: 'noutra posição',
+  absent: 'não existe',
+}
+
 const revealed = ref(!props.reveal)
 const showState = ref(!props.reveal)
 
@@ -44,6 +50,8 @@ onMounted(() => {
     :style="{
       animationDelay: bounce ? `${bounceDelay ?? 0}ms` : undefined,
     }"
+    :role="STATE_LABELS[state] ? 'img' : undefined"
+    :aria-label="STATE_LABELS[state] ? `${letter.toUpperCase()}, ${STATE_LABELS[state]}` : undefined"
   >
     {{ letter }}
   </div>

@@ -9,6 +9,8 @@ const props = defineProps<{
   guessCount: number
   shareText: string
   answers: string[]
+  /** Stats are kept per mode; shown under the title. */
+  modeLabel: string
 }>()
 
 defineEmits<{
@@ -67,6 +69,12 @@ onUnmounted(() => {
 <template>
   <ModalOverlay @close="$emit('close')">
     <h2 class="stats-title">Estatísticas</h2>
+    <p class="stats-mode">{{ modeLabel }}</p>
+
+    <div v-if="gameStatus === 'lost'" class="answer-reveal">
+      {{ answers.length === 1 ? 'A palavra era' : 'As palavras eram' }}
+      <strong>{{ answers.join(', ') }}</strong>
+    </div>
 
     <div class="stats-row">
       <div class="stat">
@@ -75,15 +83,15 @@ onUnmounted(() => {
       </div>
       <div class="stat">
         <div class="stat-value">{{ winPercent() }}%</div>
-        <div class="stat-label">de Vitórias</div>
+        <div class="stat-label">Vitórias</div>
       </div>
       <div class="stat">
         <div class="stat-value">{{ stats.currentStreak }}</div>
-        <div class="stat-label">Sequência de vitórias atual</div>
+        <div class="stat-label">Sequência atual</div>
       </div>
       <div class="stat">
         <div class="stat-value">{{ stats.maxStreak }}</div>
-        <div class="stat-label">Melhor sequência de vitórias</div>
+        <div class="stat-label">Melhor sequência</div>
       </div>
     </div>
 
@@ -121,10 +129,6 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <div v-if="gameStatus === 'lost'" class="answer-reveal">
-      {{ answers.length === 1 ? 'A palavra era' : 'As palavras eram' }}:
-      <strong>{{ answers.join(', ') }}</strong>
-    </div>
 
     <div v-if="gameStatus !== 'playing'" class="bottom-row">
       <div class="next-word">
@@ -145,6 +149,18 @@ onUnmounted(() => {
   margin-bottom: 12px;
 }
 
+.stats-title {
+  margin-bottom: 2px;
+}
+
+.stats-mode {
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  opacity: 0.65;
+  margin-bottom: 16px;
+}
+
 .dist-title {
   margin-top: 20px;
   font-size: 14px;
@@ -153,7 +169,7 @@ onUnmounted(() => {
 
 .stats-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(4, 1fr);
   gap: 20px 8px;
 }
 
@@ -172,7 +188,7 @@ onUnmounted(() => {
 }
 
 .stat-label {
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1.3;
   max-width: 100px;
 }
@@ -225,7 +241,7 @@ onUnmounted(() => {
 
 .answer-reveal {
   text-align: center;
-  margin-top: 16px;
+  margin-bottom: 16px;
   font-size: 16px;
   text-transform: uppercase;
 }
@@ -251,6 +267,7 @@ onUnmounted(() => {
   color: var(--color-text);
   font-weight: 700;
   align-self: center;
+  white-space: nowrap;
 }
 
 .next-word-countdown {

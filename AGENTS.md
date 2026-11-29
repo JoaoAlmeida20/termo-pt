@@ -26,6 +26,10 @@ in a headless installed browser (Edge, then Chrome; override with `PW_CHANNEL`).
    `-- --only=daily|versus --viewports=small,mobile,desktop --themes=light,dark`.
 3. Open the PNGs to inspect them.
 
+`npm run shots:rooms` covers versus at every room size (2 to 8 players, `-- --sizes=4,8` to narrow):
+lobby, round, a mid-round joiner (the "room full" error at 8) and round results, on phone and desktop,
+as JPEGs plus a `manifest.json` in `ui-shots/rooms/`. It takes several minutes.
+
 For a specific scenario, write a one-off script that imports `scripts/ui/harness.mjs`.
 It provides `launch`, `openPage` (one browser context per player, with theme and localStorage
 preset), `shot`, `guess`, `switchMode`, `todaysAnswers` and `validWords` (from the app's own

@@ -23,6 +23,7 @@ import {
   lobbyCode,
   joinByLink,
   REVEAL_MS,
+  SEL,
 } from './harness.mjs'
 
 const args = Object.fromEntries(
@@ -132,7 +133,7 @@ async function versus() {
   await switchMode(H, 'versus')
   await snap(H, 'versus-menu')
   await H.click('button:has-text("Criar sala")')
-  await H.waitForSelector('.panel', { timeout: 10_000 })
+  await H.waitForSelector(SEL.lobby, { timeout: 10_000 })
   await wait(300)
   await joinByLink(G, lobbyCode(H))
   await snap(H, 'versus-lobby-host')
@@ -150,7 +151,7 @@ async function versus() {
   await snap(H, 'versus-round-host')
   await snap(G, 'versus-round-guest')
 
-  for (let i = 0; i < 8 && !(await H.$('.panel')); i++) {
+  for (let i = 0; i < 8 && !(await H.$(SEL.results)); i++) {
     const word = await solveVersus(H)
     if (!word) break
     await guess(H, word)

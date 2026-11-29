@@ -3,13 +3,18 @@ import { ref, computed, watch, onUnmounted } from 'vue'
 import { Loader, WifiOff } from '@lucide/vue'
 import { useVersus } from '../versus/useVersus'
 import { formatClock } from '../versus/format'
-import type { ErrorCode } from '../versus/protocol'
+import { winsNeeded, type ErrorCode } from '../versus/protocol'
 import type { GameSpec } from '../engine/types'
 import type { Dictionary } from '../engine/dictionary'
 import { loadDictionary } from '../data/words'
 import { saveVersusName } from '../storage/storage'
+import { flipDuration } from '../game/useGameSession'
+import { toast } from '../composables/useToast'
+import ConfirmModal from '../components/ConfirmModal.vue'
+import { useViewport, useBoardGrid } from '../composables/useBoardGrid'
 import VersusRound from './VersusRound.vue'
-import VersusPanel from '../components/versus/VersusPanel.vue'
+import VersusLobby from '../components/versus/VersusLobby.vue'
+import VersusResults from '../components/versus/VersusResults.vue'
 import OpponentBoard from '../components/versus/OpponentBoard.vue'
 
 const props = defineProps<{
@@ -37,7 +42,33 @@ const now = ref(performance.now())
 const clock = setInterval(() => (now.value = performance.now()), 100)
 onUnmounted(() => clearInterval(clock))
 
-const phase = computed(() => lobby.value?.phase ?? null)
+const serverPhase = computed(() => lobby.value?.phase ?? null)
+
+// The server ends the round the moment someone solves it. Hold the results for as
+// long as the winning row takes to flip (plus the confetti) so everyone sees the
+// reveal first. Meanwhile the round looks unchanged for everyone else: boards stay
+// editable and the clock runs; a guess sent in that window is refused by the
+// server and silently dropped. Only a live playing → over transition holds; a
+// snapshot that arrives already over (reconnect, late join) shows the results
+// straight away.
+const RESULT_HOLD_EXTRA_MS = 1200
+const holding = ref(false)
+let holdTimer: ReturnType<typeof setTimeout> | null = null
+watch(serverPhase, (p, prev) => {
+  if (prev !== 'playing' || (p !== 'roundOver' && p !== 'matchOver')) return
+  const l = lobby.value!
+  holding.value = true
+  if (holdTimer) clearTimeout(holdTimer)
+  holdTimer = setTimeout(() => (holding.value = false), flipDuration(l.settings.wordLength) + RESULT_HOLD_EXTRA_MS)
+  const winner = l.lastRound?.winner
+  if (winner && winner !== me.value?.id) {
+    const name = l.lastRound?.players?.[winner]?.name ?? l.players.find((x) => x.id === winner)?.name
+    if (name) setTimeout(() => toast(`${name} acertou!`, 2000), flipDuration(l.settings.wordLength))
+  }
+})
+onUnmounted(() => holdTimer && clearTimeout(holdTimer))
+/** Phase as presented: still 'playing' while the final reveal plays out. */
+const phase = computed(() => (holding.value ? 'playing' : serverPhase.value))
 const countdownLeft = computed(() =>
   phase.value === 'countdown' && conn.countdownEndsAt.value !== null
     ? Math.max(0, conn.countdownEndsAt.value - now.value)
@@ -45,12 +76,13 @@ const countdownLeft = computed(() =>
 )
 /** The round is live locally once our countdown hits zero (the server accepts guesses from then too). */
 const live = computed(() => {
-  if (phase.value === 'playing') return !!me.value?.inRound
+  if (serverPhase.value === 'playing' || holding.value) return !!me.value?.inRound
   return phase.value === 'countdown' && me.value?.role === 'player' && countdownLeft.value !== null && countdownLeft.value <= 0
 })
-const elapsed = computed(() =>
-  phase.value === 'playing' && conn.roundStartedAt.value !== null ? now.value - conn.roundStartedAt.value : null,
-)
+// The server clears the start time when the round ends; keep it for the hold.
+const roundStart = ref<number | null>(null)
+watch(conn.roundStartedAt, (t) => t !== null && (roundStart.value = t), { immediate: true })
+const elapsed = computed(() => (phase.value === 'playing' && roundStart.value !== null ? now.value - roundStart.value : null))
 
 // Word list for the lobby's word length (5 is bundled; others load lazily)
 const dictionary = ref<Dictionary | null>(null)
@@ -67,8 +99,20 @@ const spec = computed<GameSpec | null>(() =>
 )
 
 // During the countdown the server still reports the previous round (number,
-// rows, inRound flags), so the upcoming round is `round + 1` and starts blank.
+// rows, inRound flags, wins), so the upcoming round is `round + 1` and starts blank.
 const upcoming = computed(() => phase.value === 'countdown')
+/** The countdown leads into a new match (from the lobby or after one ended): wins start over. */
+const upcomingNewMatch = computed(() => {
+  const l = lobby.value
+  if (!l || !upcoming.value) return false
+  const last = l.lastRound
+  return l.round === 0 || !last || l.matchWinner !== null || last.round >= (last.bestOf ?? l.settings.bestOf)
+})
+/** Marks above each opponent's board: one per win the match needs. */
+const marks = computed(() => {
+  const bestOf = lobby.value?.settings.bestOf ?? 1
+  return bestOf > 1 ? winsNeeded(bestOf) : 0
+})
 
 /** My board: from the first countdown on, while I'm (about to be) playing. */
 const showMyBoard = computed(() => {
@@ -86,19 +130,108 @@ const opponents = computed(() => {
   if (upcoming.value) {
     return l.players
       .filter((p) => p.id !== me.value?.id && p.role === 'player' && p.connected)
-      .map((p) => ({ ...p, patterns: [], solved: false, out: false }))
+      .map((p) => ({ ...p, patterns: [], solved: false, out: false, wins: upcomingNewMatch.value ? 0 : p.wins }))
   }
   if (phase.value !== 'playing') return []
   return l.players.filter((p) => p.id !== me.value?.id && p.inRound)
 })
 const spectating = computed(() => phase.value === 'playing' && !me.value?.inRound)
-const showPanel = computed(() => phase.value === 'lobby' || phase.value === 'roundOver' || phase.value === 'matchOver')
+
+// Opponent layouts. Phones: a strip above the board (two rows when crowded).
+// Wide screens: columns on both sides of the board (see wideLayout), sized to
+// stay clear of the keyboard. Spectators: a grid filling the screen.
+const vp = useViewport()
+const wide = computed(() => vp.width.value >= 900)
+const maxGuesses = computed(() => lobby.value?.settings.maxGuesses ?? 6)
+const wordLength = computed(() => lobby.value?.settings.wordLength ?? 5)
+
+const strip = computed(() => {
+  const n = opponents.value.length
+  const crowded = n > 3
+  const tile = crowded ? 9 : 11
+  const rows = crowded ? Math.ceil(n / Math.max(1, Math.floor((vp.width.value - 16) / 88))) : 1
+  const height = n ? rows * (18 + maxGuesses.value * (tile + 2)) + (rows - 1) * 6 + 8 : 0
+  return { crowded, tile, height }
+})
+
+/**
+ * Wide screens: opponents split evenly between the two sides of my board. With an
+ * odd number, one goes above my board instead, when that leaves my tiles (nearly)
+ * as large. Each side is one column when it fits (several otherwise), centred
+ * vertically in the space between the bar and the keyboard.
+ */
+/** Height of an opponent's board (name line included) above my board. */
+const topHeight = (tile: number) => 18 + maxGuesses.value * (tile + 2) + 8
+/** My tile size, as `.boards--single` below computes it, with `above` px taken over it. */
+function ownTile(above: number) {
+  return Math.min(56, (0.79 * vp.height.value - 150 - above) / maxGuesses.value)
+}
+const wideLayout = computed(() => {
+  const keyboard = Math.max(122, 0.21 * vp.height.value + 26) + 8
+  const available = Math.max(0, vp.height.value - 50 - 48 - keyboard - 24)
+  const gap = 16
+  const boardHeight = (tile: number) => 18 + maxGuesses.value * (tile + 2)
+  const perColumn = (tile: number) => Math.max(1, Math.floor((available + gap) / (boardHeight(tile) + gap)))
+
+  const all = opponents.value
+  const odd = all.length % 2 === 1
+  const tile = [20, 16].find((t) => perColumn(t) >= Math.floor(all.length / 2)) ?? 16
+  // The odd one out goes above my board (as large as the side boards when there's room)
+  // if my board keeps (nearly) its size; otherwise it joins a side.
+  const topTile = odd ? [tile, 12].find((t) => ownTile(topHeight(t)) >= ownTile(0) * 0.92) : undefined
+  const top = topTile ? all[0] : null
+  const list = top ? all.slice(1) : all
+  const right = list.slice(0, Math.ceil(list.length / 2))
+  const left = list.slice(right.length)
+  const rows = perColumn(tile)
+  /** Balanced columns: 5 → 3 + 2, never 4 + 1. */
+  const columns = (side: typeof list) => {
+    if (!side.length) return []
+    const per = Math.ceil(side.length / Math.ceil(side.length / rows))
+    return Array.from({ length: Math.ceil(side.length / per) }, (_, i) => side.slice(i * per, (i + 1) * per))
+  }
+  return {
+    top,
+    topTile: topTile ?? 12,
+    right: columns(right),
+    left: columns(left),
+    style: { '--tile-size': `${tile}px`, height: `${available}px` },
+  }
+})
+const opponentsHeight = computed(() => {
+  if (!opponents.value.length) return 0
+  if (wide.value) return wideLayout.value.top ? topHeight(wideLayout.value.topTile) : 0
+  return strip.value.height
+})
+
+const spectatorGrid = useBoardGrid({
+  count: computed(() => opponents.value.length),
+  maxGuesses,
+  wordLength,
+  chrome: computed(() => 50 + 40 + 70),
+  maxTile: 32,
+})
+const showLobby = computed(() => phase.value === 'lobby')
+const showResults = computed(() => (phase.value === 'roundOver' || phase.value === 'matchOver') && !!lobby.value?.lastRound)
 
 const roundLabel = computed(() => {
   const l = lobby.value
-  if (!l || l.round === 0) return ''
-  return l.settings.bestOf > 1 ? `Ronda ${l.round} · MD${l.settings.bestOf}` : 'Ronda única'
+  if (!l) return ''
+  let round = l.round
+  // During the countdown the server still reports the previous round.
+  if (upcoming.value) round = upcomingNewMatch.value ? 1 : l.round + 1
+  if (round === 0) return ''
+  return l.settings.bestOf > 1 ? `Ronda ${round} · MD${l.settings.bestOf}` : 'Ronda única'
 })
+const showBar = computed(() => !!lobby.value && !showResults.value && (lobby.value.round > 0 || phase.value === 'countdown'))
+
+/** Leaving now would abandon a match in progress (the header's mode switch asks first too). */
+const inMatch = computed(() => (lobby.value?.round ?? 0) > 0 || phase.value === 'playing')
+const confirmLeave = ref(false)
+function requestLeave() {
+  confirmLeave.value = true
+}
+defineExpose({ inMatch })
 
 function rename(name: string) {
   saveVersusName(name)
@@ -107,9 +240,9 @@ function rename(name: string) {
 </script>
 
 <template>
-  <div class="versus" :class="{ 'versus--crowded': opponents.length > 3 }">
-    <div class="versus-bar">
-      <span class="bar-code">{{ code }}</span>
+  <div class="versus" :style="{ '--opponents-height': `${opponentsHeight}px` }">
+    <div v-if="showBar" class="versus-bar">
+      <span class="bar-code" title="Sala">{{ code }}</span>
       <span class="bar-round">{{ roundLabel }}</span>
       <span class="bar-clock">
         <template v-if="conn.status.value === 'reconnecting'"><WifiOff :size="14" /> a religar…</template>
@@ -123,21 +256,55 @@ function rename(name: string) {
     </div>
 
     <template v-else>
-      <div v-if="opponents.length" class="opponents" :class="{ 'opponents--spectating': spectating }">
-        <OpponentBoard
-          v-for="p in opponents"
-          :key="p.id"
-          :player="p"
-          :max-guesses="lobby.settings.maxGuesses"
-          :word-length="lobby.settings.wordLength"
-          :show-wins="lobby.settings.bestOf > 1"
-        />
-      </div>
+      <template v-if="opponents.length && !showResults">
+        <div v-if="spectating" class="spectator-grid" :style="spectatorGrid">
+          <OpponentBoard
+            v-for="p in opponents"
+            :key="p.id"
+            :player="p"
+            :max-guesses="maxGuesses"
+            :word-length="wordLength"
+            :wins-needed="marks"
+          />
+        </div>
+        <template v-else-if="wide">
+          <div v-if="wideLayout.top" class="opponents" :style="{ '--tile-size': `${wideLayout.topTile}px` }">
+            <OpponentBoard
+              :player="wideLayout.top"
+              :max-guesses="maxGuesses"
+              :word-length="wordLength"
+              :wins-needed="marks"
+            />
+          </div>
+          <div v-for="side in (['right', 'left'] as const)" :key="side" class="side" :class="`side--${side}`" :style="wideLayout.style">
+            <div v-for="(column, i) in wideLayout[side]" :key="i" class="side-column">
+              <OpponentBoard
+                v-for="p in column"
+                :key="p.id"
+                :player="p"
+                :max-guesses="maxGuesses"
+                :word-length="wordLength"
+                :wins-needed="marks"
+              />
+            </div>
+          </div>
+        </template>
+        <div v-else class="opponents" :class="{ 'opponents--crowded': strip.crowded }" :style="{ '--tile-size': `${strip.tile}px` }">
+          <OpponentBoard
+            v-for="p in opponents"
+            :key="p.id"
+            :player="p"
+            :max-guesses="maxGuesses"
+            :word-length="wordLength"
+            :wins-needed="marks"
+          />
+        </div>
+      </template>
 
       <p v-if="spectating" class="center spectating">A assistir — entras na próxima ronda.</p>
 
       <VersusRound
-        v-if="showMyBoard && !spectating"
+        v-if="showMyBoard && !spectating && !showResults"
         :key="roundKey"
         :conn="conn"
         :spec="spec!"
@@ -150,19 +317,39 @@ function rename(name: string) {
         {{ Math.ceil(countdownLeft / 1000) }}
       </div>
 
-      <div v-if="showPanel" class="panel-wrap" :class="{ 'panel-wrap--overlay': lobby.round > 0 }">
-        <div class="panel-card">
-          <VersusPanel
+      <div v-if="showLobby" class="lobby-wrap">
+        <div class="lobby-card">
+          <VersusLobby
             :lobby="lobby"
             :me="me"
             @ready="conn.setReady"
             @configure="conn.configure"
             @rename="rename"
-            @leave="emit('leave')"
+            @kick="conn.kick"
+            @leave="requestLeave"
           />
         </div>
       </div>
+
+      <VersusResults
+        v-if="showResults"
+        :lobby="lobby"
+        :me="me"
+        @ready="conn.setReady"
+        @configure="conn.configure"
+        @kick="conn.kick"
+        @leave="requestLeave"
+      />
     </template>
+
+    <ConfirmModal
+      v-if="confirmLeave"
+      :title="inMatch ? 'Sair da partida?' : 'Sair da sala?'"
+      confirm-label="Sair"
+      cancel-label="Ficar"
+      @confirm="emit('leave')"
+      @cancel="confirmLeave = false"
+    />
   </div>
 </template>
 
@@ -187,19 +374,19 @@ function rename(name: string) {
   );
 }
 
+/* Same width as the board below it, so the three slots line up with the tiles. */
 .versus-bar {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   width: 100%;
-  max-width: 500px;
-  padding: 6px 16px 0;
+  max-width: 320px;
+  padding: 8px 12px 0;
   font-size: 13px;
 }
 
 .bar-code {
-  letter-spacing: 0.15em;
-  opacity: 0.7;
+  letter-spacing: 0.12em;
 }
 
 .bar-round {
@@ -220,21 +407,59 @@ function rename(name: string) {
   gap: 14px;
   padding: 6px 8px 0;
   width: 100%;
-  overflow-x: auto;
-  --tile-size: 11px;
   --tile-gap: 2px;
 }
 
-.versus--crowded .opponents {
-  --tile-size: 8px;
-  gap: 8px;
+/* Many opponents on a phone: wrap into rows of fixed-width cells so names stay readable. */
+.opponents--crowded {
+  flex-wrap: wrap;
+  gap: 6px 10px;
 }
 
-.opponents--spectating {
+.opponents--crowded > * {
+  width: 78px;
+}
+
+.side {
+  position: absolute;
+  top: 48px;
+  display: flex;
+  gap: 20px;
+  --tile-gap: 2px;
+}
+
+.side--right {
+  left: calc(50% + 190px);
+}
+
+/* Columns grow outwards (to the left) on the left side. */
+.side--left {
+  right: calc(50% + 190px);
+  flex-direction: row-reverse;
+}
+
+/* A short column sits in the middle of the side, like a short last row in the results. */
+.side-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+}
+
+.spectator-grid {
+  /* Wraps at --cols (see useBoardGrid); a shorter last row stays centred. */
+  display: flex;
   flex-wrap: wrap;
-  --tile-size: 26px;
-  gap: 18px;
-  padding-top: 16px;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--row-gap) var(--col-gap);
+  max-width: calc(var(--grid-w) + 32px);
+  padding: 16px 16px 0;
+}
+
+/* Fixed width, so a long name can't widen a cell and break the wrap. */
+.spectator-grid > * {
+  width: var(--board-w);
 }
 
 .center {
@@ -276,34 +501,19 @@ function rename(name: string) {
   z-index: 20;
 }
 
-.panel-wrap {
+.lobby-wrap {
   width: 100%;
   max-width: 420px;
   padding: 16px;
   overflow-y: auto;
 }
 
-.panel-wrap--overlay {
-  position: absolute;
-  inset: 0;
-  max-width: none;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  background: var(--color-overlay);
-  z-index: 10;
-}
-
-.panel-card {
+.lobby-card {
   background: var(--color-modal-bg);
   color: var(--color-text);
+  border: 1px solid var(--color-header-border);
   border-radius: 8px;
   padding: 20px;
   width: 100%;
-  max-width: 420px;
-}
-
-.panel-wrap--overlay .panel-card {
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
 }
 </style>

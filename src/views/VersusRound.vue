@@ -5,6 +5,7 @@ import type { Dictionary } from '../engine/dictionary'
 import type { VersusConnection } from '../versus/useVersus'
 import { useGameSession, flipDuration } from '../game/useGameSession'
 import { celebrate } from '../game/celebrate'
+import { submitWithFeedback } from '../game/feedback'
 import { useKeyboard } from '../composables/useKeyboard'
 import Boards from '../components/Boards.vue'
 import Keyboard from '../components/Keyboard.vue'
@@ -35,7 +36,7 @@ watch(game.status, (s) => {
 
 useKeyboard({
   onLetter: game.addLetter,
-  onEnter: () => void game.submit(),
+  onEnter: () => void submitWithFeedback(game),
   onBackspace: game.removeLetter,
   onArrowLeft: () => game.moveCursor(-1),
   onArrowRight: () => game.moveCursor(1),
@@ -58,7 +59,7 @@ useKeyboard({
   <Keyboard
     :keyboard-state="game.keyboardState.value"
     @key="game.addLetter"
-    @enter="game.submit"
+    @enter="submitWithFeedback(game)"
     @backspace="game.removeLetter"
   />
 </template>

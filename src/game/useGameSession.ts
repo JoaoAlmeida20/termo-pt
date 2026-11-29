@@ -36,6 +36,8 @@ export function useGameSession(opts: GameSessionOptions) {
 
   const rows = ref<Row[]>(opts.initialRows ?? [])
   const pending = ref(false)
+  /** Judge's reason for the last 'rejected' submit (e.g. 'disconnected', 'timeout'). */
+  let lastRejection = ''
   const shakeRow = ref(false)
   const revealRow = ref(-1)
   const bounceRows = ref<number[]>(Array(spec.boards).fill(-1))
@@ -80,6 +82,7 @@ export function useGameSession(opts: GameSessionOptions) {
         triggerShake()
         return 'invalid'
       }
+      lastRejection = result.reason
       return 'rejected'
     }
 
@@ -132,6 +135,7 @@ export function useGameSession(opts: GameSessionOptions) {
     jumpCursor: input.jumpCursor,
     submit,
     reset,
+    lastRejection: () => lastRejection,
   }
 }
 

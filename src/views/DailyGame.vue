@@ -4,6 +4,8 @@ import { DAILY_MODES, type DailyModeId } from '../game/modes'
 import { useGameSession, flipDuration } from '../game/useGameSession'
 import { createLocalJudge } from '../game/judge'
 import { celebrate } from '../game/celebrate'
+import { submitWithFeedback, praise } from '../game/feedback'
+import { toast } from '../composables/useToast'
 import { recordResult } from '../game/stats'
 import { getDictionary } from '../data/words'
 import { pickWords, getDateKey } from '../engine/seed'
@@ -41,18 +43,21 @@ const game = useGameSession({
   onFinish: (status, rows) => {
     const stats = storage.loadStats(mode.statsKey, spec.maxGuesses)
     storage.saveStats(mode.statsKey, recordResult(stats, status === 'won', rows.length, dateKey))
+    const revealed = flipDuration(spec.wordLength)
     if (status === 'won') {
-      later(celebrate, flipDuration(spec.wordLength) + 200)
+      later(() => toast(praise(rows.length, spec.maxGuesses), 2000), revealed)
+      later(celebrate, revealed + 200)
       later(openStats, 3800)
     } else {
-      later(openStats, 1800)
+      later(() => toast(answers.map((a) => a.toUpperCase()).join(' · '), 2500), revealed)
+      later(openStats, revealed + 2600)
     }
   },
 })
 
 useKeyboard({
   onLetter: game.addLetter,
-  onEnter: () => void game.submit(),
+  onEnter: () => void submitWithFeedback(game),
   onBackspace: game.removeLetter,
   onArrowLeft: () => game.moveCursor(-1),
   onArrowRight: () => game.moveCursor(1),
@@ -69,7 +74,7 @@ function openStats() {
 const shareText = computed(() => {
   const name = mode.shareName ? ` ${mode.shareName}` : ''
   const score = game.status.value === 'won' ? game.rows.value.length : 'X'
-  return `Termo-PT${name} ${dateKey} ${score}/${spec.maxGuesses}\n\n${emojiGrid(game.rows.value)}`
+  return `Termo PT${name} ${dateKey} ${score}/${spec.maxGuesses}\n\n${emojiGrid(game.rows.value)}`
 })
 
 defineExpose({ openStats, reset: game.reset })
@@ -91,7 +96,7 @@ defineExpose({ openStats, reset: game.reset })
   <Keyboard
     :keyboard-state="game.keyboardState.value"
     @key="game.addLetter"
-    @enter="game.submit"
+    @enter="submitWithFeedback(game)"
     @backspace="game.removeLetter"
   />
 
@@ -102,6 +107,8 @@ defineExpose({ openStats, reset: game.reset })
     :guess-count="game.rows.value.length"
     :share-text="shareText"
     :answers="answers"
+    :mode-label="mode.label"
     @close="showStats = false"
   />
 </template>
+

@@ -72,7 +72,8 @@ const layoutVars = computed(() => {
   flex-direction: column;
   flex-grow: 1;
   width: 100%;
-  --tile-size: min(62px, calc((100vw - 60px) / var(--wl)));
+  /* Width and height both bound the tiles, so short phones keep the keyboard on screen. */
+  --tile-size: min(62px, calc((100vw - 60px) / var(--wl)), calc((79dvh - 140px) / var(--mg)));
 }
 
 /*
@@ -85,10 +86,12 @@ const layoutVars = computed(() => {
   --grid-rows: var(--rows-narrow);
   flex: 1 1 0;
   display: grid;
-  grid-template-columns: repeat(var(--cols), 1fr);
+  /* Columns hug the boards and sit centred, so wide screens don't spread them apart. */
+  grid-template-columns: repeat(var(--cols), auto);
+  justify-content: center;
   width: 100%;
   padding: 4px 8px;
-  gap: 8px;
+  gap: 8px max(8px, calc(var(--tile-size) * 0.6));
   --tile-size: min(
     var(--tile-max),
     calc((100vw / var(--cols) - (20px + 40px / var(--cols))) / var(--wl)),

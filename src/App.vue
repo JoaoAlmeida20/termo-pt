@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { ref, computed, watchEffect } from 'vue'
-import type { DailyModeId, ModeId } from './game/modes'
+import { isDailyMode, type DailyModeId, type ModeId } from './game/modes'
+import { startingMode, isDailyDone } from './game/progress'
+import { getDateKey } from './engine/seed'
 import { useTheme } from './composables/useTheme'
 import { loadActiveMode, saveActiveMode, loadVersusIdentity, saveVersusName } from './storage/storage'
 import { versusServerUrl } from './versus/config'
 import { normalizeCode, randomCode, type ErrorCode } from './versus/protocol'
 import AppHeader from './components/AppHeader.vue'
 import HelpModal from './components/HelpModal.vue'
-import InfoModal from './components/InfoModal.vue'
+import ConfirmModal from './components/ConfirmModal.vue'
+import ToastStack from './components/ToastStack.vue'
+import AboutPage from './views/AboutPage.vue'
 import VersusMenu from './components/versus/VersusMenu.vue'
 import DailyGame from './views/DailyGame.vue'
 import VersusGame from './views/VersusGame.vue'
@@ -15,11 +19,38 @@ import VersusGame from './views/VersusGame.vue'
 const theme = useTheme()
 const versusUrl = versusServerUrl()
 
-const lastDaily = ref<DailyModeId>(loadActiveMode())
+const lastDaily = ref<DailyModeId>(startingMode(loadActiveMode()))
 const activeMode = ref<ModeId>(lastDaily.value)
 const showHelp = ref(false)
-const showInfo = ref(false)
 const dailyRef = ref<InstanceType<typeof DailyGame> | null>(null)
+const versusRef = ref<InstanceType<typeof VersusGame> | null>(null)
+
+// ---------------------------------------------------------------- about page (?sobre)
+
+const showAbout = ref(new URLSearchParams(location.search).has('sobre'))
+
+function openAbout() {
+  if (showAbout.value) return
+  const url = new URL(location.href)
+  url.searchParams.set('sobre', '')
+  history.pushState({ about: true }, '', url.toString().replace('sobre=', 'sobre'))
+  showAbout.value = true
+}
+
+function closeAbout() {
+  // Opened in-app: go back so the browser's back button stays in sync.
+  if (history.state?.about) history.back()
+  else {
+    const url = new URL(location.href)
+    url.searchParams.delete('sobre')
+    history.replaceState(null, '', url)
+    showAbout.value = false
+  }
+}
+
+window.addEventListener('popstate', () => {
+  showAbout.value = new URLSearchParams(location.search).has('sobre')
+})
 
 watchEffect(() => {
   const appEl = document.getElementById('app')
@@ -40,18 +71,6 @@ const versus = ref<VersusTarget | null>(null)
 const menu = ref<{ code?: string; error?: string } | null>(null)
 let attempts = 0
 
-// The tab remembers which lobby it is in, so a refresh rejoins directly while a
-// freshly opened invite link first asks for a name.
-const ACTIVE_LOBBY_KEY = 'termo-pt-versus-lobby'
-function rememberLobby(code: string | null) {
-  try {
-    if (code) sessionStorage.setItem(ACTIVE_LOBBY_KEY, code)
-    else sessionStorage.removeItem(ACTIVE_LOBBY_KEY)
-  } catch {
-    // ignore
-  }
-}
-
 function setUrlCode(code: string | null) {
   const url = new URL(location.href)
   if (code) url.searchParams.set('versus', code)
@@ -64,14 +83,12 @@ function enterVersus(code: string, create: boolean) {
   activeMode.value = 'versus'
   menu.value = null
   setUrlCode(code)
-  rememberLobby(code)
 }
 
 function exitVersus() {
   versus.value = null
   activeMode.value = lastDaily.value
   setUrlCode(null)
-  rememberLobby(null)
 }
 
 const FAILURE_TEXT: Partial<Record<ErrorCode, string>> = {
@@ -104,33 +121,41 @@ function joinLobby(code: string, name: string) {
   enterVersus(code, false)
 }
 
-// Invite links: ?versus=CODE
+// Invite links (?versus=CODE) join straight away with the saved name, which can
+// be changed in the lobby. If the join fails, the menu opens with the reason.
 const linked = versusUrl ? normalizeCode(new URLSearchParams(location.search).get('versus') ?? '') : null
-if (linked) {
-  let rejoin = false
-  try {
-    rejoin = sessionStorage.getItem(ACTIVE_LOBBY_KEY) === linked
-  } catch {
-    // ignore
-  }
-  if (rejoin) enterVersus(linked, false)
-  else menu.value = { code: linked }
-}
+if (linked) enterVersus(linked, false)
 
 // ---------------------------------------------------------------- modes
 
 const modes = computed<ModeId[]>(() => (versusUrl ? ['termo', 'dueto', 'quarteto', 'versus'] : ['termo', 'dueto', 'quarteto']))
+
+/** Mode switch waiting for "leave the match?" confirmation. */
+const pendingMode = ref<DailyModeId | null>(null)
 
 function changeMode(mode: ModeId) {
   if (mode === 'versus') {
     if (activeMode.value !== 'versus') menu.value = {}
     return
   }
+  if (versus.value && versusRef.value?.inMatch) {
+    pendingMode.value = mode
+    return
+  }
+  switchToDaily(mode)
+}
+
+function switchToDaily(mode: DailyModeId) {
+  pendingMode.value = null
   if (versus.value) exitVersus()
-  saveActiveMode(mode)
+  saveActiveMode(mode, getDateKey())
   lastDaily.value = mode
   activeMode.value = mode
 }
+
+saveActiveMode(lastDaily.value, getDateKey())
+
+const isDone = (mode: ModeId) => isDailyMode(mode) && isDailyDone(mode)
 </script>
 
 <template>
@@ -138,9 +163,10 @@ function changeMode(mode: ModeId) {
     :is-dark="theme.isDark.value"
     :current-mode="activeMode"
     :modes="modes"
+    :is-done="isDone"
     @toggle-theme="theme.toggle"
     @show-help="showHelp = true"
-    @show-info="showInfo = true"
+    @show-info="openAbout"
     @show-stats="dailyRef?.openStats()"
     @clear-game="dailyRef?.reset()"
     @change-mode="changeMode"
@@ -148,6 +174,7 @@ function changeMode(mode: ModeId) {
 
   <VersusGame
     v-if="activeMode === 'versus' && versus && versusUrl && identity"
+    ref="versusRef"
     :key="versus.attempt"
     :server-url="versusUrl"
     :code="versus.code"
@@ -168,6 +195,15 @@ function changeMode(mode: ModeId) {
     @create="createLobby"
     @join="joinLobby"
   />
-  <HelpModal v-if="showHelp" @close="showHelp = false" />
-  <InfoModal v-if="showInfo" @close="showInfo = false" />
+  <HelpModal v-if="showHelp" :mode="activeMode" @close="showHelp = false" />
+  <AboutPage v-if="showAbout" @close="closeAbout" />
+  <ConfirmModal
+    v-if="pendingMode"
+    title="Sair da partida?"
+    confirm-label="Sair"
+    cancel-label="Ficar"
+    @confirm="switchToDaily(pendingMode)"
+    @cancel="pendingMode = null"
+  />
+  <ToastStack />
 </template>

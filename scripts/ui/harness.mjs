@@ -164,13 +164,23 @@ export function lobbyCode(page) {
   return new URL(page.url()).searchParams.get('versus')
 }
 
+/** Versus screens, for waitForSelector / $. */
+export const SEL = {
+  lobby: '.lobby',
+  results: '.results',
+}
+
+/** Waits until a versus view has connected (lobby, round, spectating or results). */
+export async function waitForVersus(page) {
+  await page.waitForSelector('.versus', { timeout: 10_000 })
+  await page.waitForFunction(() => !document.querySelector('.versus .spin'), null, { timeout: 10_000 })
+}
+
 /** Opens an invite link and joins (also handles builds that ask for a name first). */
 export async function joinByLink(page, code) {
   await page.goto(`${BASE}?versus=${code}`)
-  await page.waitForSelector('.panel, #vm-name', { timeout: 10_000 })
-  if (await page.$('#vm-name')) {
-    await page.click('button:has-text("Entrar")')
-    await page.waitForSelector('.panel', { timeout: 10_000 })
-  }
+  await page.waitForSelector('.versus, #vm-name', { timeout: 10_000 })
+  if (await page.$('#vm-name')) await page.click('button:has-text("Entrar")')
+  await waitForVersus(page)
   await wait(300)
 }

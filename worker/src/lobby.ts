@@ -208,15 +208,14 @@ export class Lobby {
     if (s.members.length > 0 && create) {
       return { ok: false, code: 'code-taken', message: 'Código já em uso.' }
     }
-    if (s.members.length >= LIMITS.maxMembers) {
+    if (s.members.length >= LIMITS.maxPlayers) {
       return { ok: false, code: 'full', message: 'Sala cheia.' }
     }
     if (s.members.length === 0) {
       // Fresh lobby (or one whose members all left): start clean.
       Object.assign(s, createLobbyState(s.code))
     }
-    const midRound = s.phase === 'countdown' || s.phase === 'playing'
-    const role = midRound || this.players().length >= LIMITS.maxPlayers ? 'spectator' : 'player'
+    const role = s.phase === 'countdown' || s.phase === 'playing' ? 'spectator' : 'player'
     s.members.push({
       id,
       name,
@@ -243,6 +242,13 @@ export class Lobby {
     if (s.phase === 'countdown' && m.role === 'player') this.cancelCountdown()
     if (s.phase === 'playing') this.checkRoundEnd()
     this.effects.push({ kind: 'snapshots' })
+  }
+
+  /** The host removes a member who is offline (e.g. closed the tab for good). */
+  kick(id: PlayerId, target: PlayerId) {
+    const m = this.member(target)
+    if (id !== this.hostId() || target === id || !m || m.connected) return
+    this.leave(target)
   }
 
   disconnect(id: PlayerId) {
@@ -425,10 +431,14 @@ export class Lobby {
     s.history.push(winner)
     s.lastRound = {
       round: s.round,
+      bestOf: s.settings.bestOf,
+      maxGuesses: s.settings.maxGuesses,
+      wordLength: s.settings.wordLength,
       winner,
       answer: s.answer ?? '',
       timeMs: winner && s.roundStartedAt !== null ? now - s.roundStartedAt : null,
       boards: Object.fromEntries(participants.map((m) => [m.id, m.rows])),
+      players: {},
     }
     s.answer = null
     s.roundStartedAt = null
@@ -446,10 +456,12 @@ export class Lobby {
       s.phase = 'roundOver'
     }
 
+    s.lastRound.players = Object.fromEntries(s.members.map((m) => [m.id, { name: m.name, wins: m.wins }]))
+
     // Between rounds, spectators who joined mid-round become players.
     for (const m of s.members) {
       m.ready = false
-      if (m.role === 'spectator' && this.players().length < LIMITS.maxPlayers) m.role = 'player'
+      m.role = 'player'
     }
     this.effects.push({ kind: 'snapshots' })
   }

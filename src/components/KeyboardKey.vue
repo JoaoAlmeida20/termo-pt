@@ -6,6 +6,7 @@ const props = defineProps<{
   label: string
   states?: LetterState[]  // undefined = unguessed; one state per board
   wide?: boolean
+  ariaLabel?: string
 }>()
 
 defineEmits<{
@@ -46,6 +47,7 @@ const segments = computed(() => {
       singleState ? `key--${singleState}` : '',
       { 'key--wide': wide, 'key--split': isSplit },
     ]"
+    :aria-label="ariaLabel"
     @click="$emit('press')"
     @mousedown.prevent
   >
@@ -68,7 +70,7 @@ const segments = computed(() => {
   border-radius: 4px;
   background-color: var(--color-key-bg);
   color: var(--color-key-text);
-  font-size: 13px;
+  font-size: clamp(13px, calc((100cqh - 18px) / 3 * 0.34), 20px);
   font-weight: 700;
   text-transform: uppercase;
   display: flex;
@@ -82,7 +84,7 @@ const segments = computed(() => {
 
 .key--wide {
   flex: 1.5 1 calc(clamp(32px, calc((100cqh - 18px) / 3), 58px) * 1.5);
-  font-size: 12px;
+  font-size: clamp(12px, calc((100cqh - 18px) / 3 * 0.28), 16px);
 }
 
 .key--correct {

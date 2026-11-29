@@ -2,12 +2,12 @@
 // Pure types + tiny helpers only: no Vue, no DOM, no Workers APIs.
 import type { EvaluatedGuess } from '../engine/types'
 
-export const PROTOCOL_VERSION = 1
+export const PROTOCOL_VERSION = 3
 
 export const LIMITS = {
+  /** Everyone in a lobby, including those spectating a round they joined mid-way. */
   maxPlayers: 8,
-  maxMembers: 16, // players + spectators
-  nameLength: 16,
+  nameLength: 10,
   messageBytes: 1024,
   countdownMs: 3000,
   /** A round with no connected, still-guessing player ends as a draw after this. */
@@ -75,12 +75,18 @@ export interface PlayerView {
 
 export interface RoundSummary {
   round: number
+  /** Match length and board shape the round was played with (the host may change settings afterwards). */
+  bestOf: BestOf
+  maxGuesses: number
+  wordLength: number
   winner: PlayerId | null
   answer: string
   /** Time from round start to the winning guess (server clock). */
   timeMs: number | null
   /** Every participant's full board, letters included. */
   boards: Record<PlayerId, EvaluatedGuess[]>
+  /** Name and wins of everyone in the lobby when the round ended, so results survive people leaving. */
+  players: Record<PlayerId, { name: string; wins: number }>
 }
 
 export interface LobbyView {
@@ -108,6 +114,8 @@ export type ClientMessage =
   | { t: 'guess'; seq: number; word: string }
   | { t: 'forfeit' }
   | { t: 'leave' }
+  /** Host only: remove a disconnected member. */
+  | { t: 'kick'; playerId: string }
 
 export type ErrorCode = 'version' | 'not-found' | 'code-taken' | 'full' | 'bad-request' | 'replaced'
 
@@ -172,6 +180,8 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       return { t: 'forfeit' }
     case 'leave':
       return { t: 'leave' }
+    case 'kick':
+      return typeof m.playerId === 'string' && m.playerId.length <= 64 ? { t: 'kick', playerId: m.playerId } : null
     default:
       return null
   }

@@ -73,6 +73,15 @@ describe('joining', () => {
     expect(lobby.state.phase).toBe('matchOver')
     expect(lobby.member('carol')?.role).toBe('player')
   })
+
+  it('caps the room at maxPlayers, spectators included', () => {
+    startDuel()
+    for (let i = 2; i < LIMITS.maxPlayers; i++) expect(join(`spectator${i}`)).toEqual({ ok: true })
+    expect(join('late-comer')).toMatchObject({ ok: false, code: 'full' })
+    expect(join('alice')).toEqual({ ok: true }) // reconnecting members always get back in
+    lobby.guess('alice', 1, 'termo')
+    expect(lobby.state.members.every((m) => m.role === 'player')).toBe(true)
+  })
 })
 
 describe('ready and countdown', () => {
@@ -247,6 +256,36 @@ describe('housekeeping', () => {
     expect(lobby.member('bob')).toBeUndefined()
     lobby.leave('alice')
     expect(lobby.isEmpty).toBe(true)
+  })
+})
+
+describe('results and kicking', () => {
+  it('keeps the winner in the results after they leave', () => {
+    startDuel()
+    lobby.guess('alice', 1, 'termo')
+    lobby.leave('alice')
+    expect(lobby.viewFor('bob').lastRound?.players.alice).toEqual({ name: 'ALICE', wins: 1 })
+    expect(lobby.viewFor('bob').lastRound?.boards.alice).toHaveLength(1)
+  })
+
+  it('keeps the board shape of the round when the settings change afterwards', () => {
+    startDuel()
+    lobby.guess('alice', 1, 'termo')
+    lobby.configure('alice', { maxGuesses: 9 })
+    expect(lobby.state.lastRound).toMatchObject({ maxGuesses: 6, wordLength: 5 })
+  })
+
+  it('lets only the host remove offline members', () => {
+    join('alice', true)
+    join('bob')
+    join('carol')
+    lobby.kick('alice', 'bob') // bob is online
+    expect(lobby.member('bob')).toBeDefined()
+    lobby.disconnect('bob')
+    lobby.kick('carol', 'bob') // carol is not the host
+    expect(lobby.member('bob')).toBeDefined()
+    lobby.kick('alice', 'bob')
+    expect(lobby.member('bob')).toBeUndefined()
   })
 })
 

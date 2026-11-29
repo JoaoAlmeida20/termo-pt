@@ -182,6 +182,7 @@ export function useVersus(opts: VersusOptions) {
     configure: (settings: Partial<LobbySettings>) => send({ t: 'configure', settings }),
     setName: (name: string) => send({ t: 'setName', name }),
     forfeit: () => send({ t: 'forfeit' }),
+    kick: (playerId: string) => send({ t: 'kick', playerId }),
   }
 }
 

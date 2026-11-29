@@ -142,6 +142,9 @@ export class LobbyRoom extends DurableObject<Env> {
         case 'forfeit':
           lobby.forfeit(playerId)
           break
+        case 'kick':
+          lobby.kick(playerId, msg.playerId)
+          break
         case 'leave':
           lobby.leave(playerId)
           ws.serializeAttachment({ playerId: null } satisfies Attachment)

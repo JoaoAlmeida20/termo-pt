@@ -6,17 +6,28 @@ Inspired by [Termo](https://term.ooo), a version of Wordle for Brazilian Portugu
 
 ## Word List
 
-The word lists (`corpus/`, built by `corpus/experiments/2026-10-16-autostudy/`) combine European Portuguese dictionaries and frequency corpora. Word familiarity is anchored on the [SUBTLEX-PT](https://www.psi.uminho.pt/pt/CIPsi/Laboratorios_Investigacao/Psicolinguistica/Paginas/Bases_Lexiais_Estudos_Normativos.aspx) lexicon for European Portuguese, derived from film and television subtitles, built by researchers at the Universidade do Minho:
+The word lists (`corpus/`, built by `corpus/experiments/2026-10-16-autostudy/`) combine European Portuguese dictionaries and frequency corpora. Accepted guesses come from the dictionaries; answers are the most familiar words, ranked by frequency in subtitles and other corpora, with conjugated verb forms, proper nouns and foreign loans filtered out.
 
-> Soares, A. P., Machado, J., Costa, A., Iriarte, A., Simões, A., de Almeida, J. J., Comesaña, M., & Perea, M. (2015). On the advantages of frequency measures extracted from subtitles: The case of Portuguese. *Quarterly Journal of Experimental Psychology*, *68*, 680–696.
+Sources:
 
-Other sources used to build the lists:
+- [SUBTLEX-PT](https://www.psi.uminho.pt/pt/CIPsi/Laboratorios_Investigacao/Psicolinguistica/Paginas/Bases_Lexiais_Estudos_Normativos.aspx) and its [P-PAL](https://p-pal.di.uminho.pt/) frequency column (Universidade do Minho), the main familiarity measure (Soares et al., 2015; Soares et al., 2014a)
+- [ESCOLEX](https://www.psi.uminho.pt/pt/CIPsi/Laboratorios_Investigacao/Psicolinguistica/Paginas/Bases_Lexiais_Estudos_Normativos.aspx) (Universidade do Minho), for comparison (Soares et al., 2014b)
+- [pt_PT Hunspell dictionary and word lists](https://natura.di.uminho.pt/wiki/doku.php?id=dicionarios:main) (Projecto Natura, Universidade do Minho, as shipped in [LibreOffice](https://github.com/LibreOffice/dictionaries/tree/master/pt_PT); GPL/LGPL/MPL)
+- [VERO pt_BR Hunspell dictionary](https://extensions.libreoffice.org/en/extensions/show/vero-verificador-ortografico-e-hifenizador-em-portugues-do-brasil) (Raimundo Santos Moura and the VERO team, as shipped in [LibreOffice](https://github.com/LibreOffice/dictionaries/tree/master/pt_BR); LGPLv3/MPL)
+- [OpenSubtitles](https://www.opensubtitles.org/) 2018 word frequencies via [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0) (Lison et al., 2018)
+- [AC/DC corpora](https://www.linguateca.pt/ACDC/) (Linguateca) (Santos & Bick, 2000)
+- [CORLEX / Léxico Multifuncional Computorizado do Português Contemporâneo](https://clul.ulisboa.pt/recurso/lexico-multifuncional-computorizado-do-portugues-contemporaneo) (Centro de Linguística da Universidade de Lisboa) (Barreto & Amaro, 2004)
+- [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download/Portuguese) Portuguese news and web corpora (Goldhahn et al., 2012)
+- [Wiktionary](https://en.wiktionary.org/) via [kaikki.org](https://kaikki.org/dictionary/Portuguese/) (CC BY-SA) (Ylonen, 2022)
+- [LanguageTool](https://github.com/languagetool-org/languagetool) pt-PT/pt-BR dialect alternations, for evaluation (LGPL)
 
-- [Natura / LibreOffice pt_PT Hunspell dictionary](https://natura.di.uminho.pt/) (Projecto Natura, Universidade do Minho; GPL/LGPL/MPL) and VERO pt_BR Hunspell dictionary (LGPLv3/MPL)
-- OpenSubtitles 2018 word frequencies via [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0)
-- [Linguateca](https://www.linguateca.pt/) AC/DC corpora
-- [CORLEX](https://clul.ulisboa.pt/) (Centro de Linguística da Universidade de Lisboa)
-- [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/) Portuguese news and web corpora
-- [Wiktionary](https://en.wiktionary.org/) via [kaikki.org](https://kaikki.org/) (CC BY-SA)
-- ESCOLEX (Soares et al.), for comparison
-- [LanguageTool](https://github.com/languagetool-org/languagetool) pt dialect alternations, for evaluation (LGPL)
+References:
+
+- Barreto, F., & Amaro, R. (2004). Multifunctional computational lexicon of contemporary Portuguese: An available resource for multitype applications. In *Proceedings of the Fourth International Conference on Language Resources and Evaluation (LREC'04)*. ELRA. https://aclanthology.org/L04-1163/
+- Goldhahn, D., Eckart, T., & Quasthoff, U. (2012). Building large monolingual dictionaries at the Leipzig Corpora Collection: From 100 to 200 languages. In *Proceedings of the Eighth International Conference on Language Resources and Evaluation (LREC'12)* (pp. 759–765). ELRA. https://aclanthology.org/L12-1154/
+- Lison, P., Tiedemann, J., & Kouylekov, M. (2018). OpenSubtitles2018: Statistical rescoring of sentence alignments in large, noisy parallel corpora. In *Proceedings of the Eleventh International Conference on Language Resources and Evaluation (LREC 2018)*. ELRA. https://aclanthology.org/L18-1275/
+- Santos, D., & Bick, E. (2000). Providing Internet access to Portuguese corpora: The AC/DC project. In *Proceedings of the Second International Conference on Language Resources and Evaluation (LREC 2000)* (pp. 205–210). ELRA.
+- Soares, A. P., Iriarte, Á., de Almeida, J. J., Simões, A., Costa, A., França, P., Machado, J., & Comesaña, M. (2014a). Procura-PALavras (P-PAL): Uma nova medida de frequência lexical do português europeu contemporâneo. *Psicologia: Reflexão e Crítica*, *27*(1), 110–123. https://doi.org/10.1590/S0102-79722014000100013
+- Soares, A. P., Machado, J., Costa, A., Iriarte, Á., Simões, A., de Almeida, J. J., Comesaña, M., & Perea, M. (2015). On the advantages of word frequency and contextual diversity measures extracted from subtitles: The case of Portuguese. *Quarterly Journal of Experimental Psychology*, *68*(4), 680–696. https://doi.org/10.1080/17470218.2014.964271
+- Soares, A. P., Medeiros, J. C., Simões, A., Machado, J., Costa, A., Iriarte, Á., de Almeida, J. J., Pinheiro, A. P., & Comesaña, M. (2014b). ESCOLEX: A grade-level lexical database from European Portuguese elementary to middle school textbooks. *Behavior Research Methods*, *46*(1), 240–253. https://doi.org/10.3758/s13428-013-0350-1
+- Ylonen, T. (2022). Wiktextract: Wiktionary as machine-readable structured data. In *Proceedings of the Thirteenth Language Resources and Evaluation Conference* (pp. 1317–1325). ELRA. https://aclanthology.org/2022.lrec-1.140/

@@ -32,6 +32,7 @@ const rows = [
       <KeyboardKey
         v-if="ri === 1"
         label="⌫"
+        aria-label="Apagar"
         :wide="true"
         @press="emit('backspace')"
       />

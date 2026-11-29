@@ -1,6 +1,7 @@
 import type { PlayerStats, Row, EvaluatedGuess } from '../engine/types'
 import { defaultStats } from '../game/stats'
 import { isDailyMode, type DailyModeId } from '../game/modes'
+import { cleanName } from '../versus/protocol'
 
 const ACTIVE_MODE_KEY = 'termo-pt-mode'
 const PLAYER_KEY = 'termo-pt-player'
@@ -69,21 +70,15 @@ export function saveStats(key: string, stats: PlayerStats): void {
   writeJson(key, stats)
 }
 
-export function loadActiveMode(): DailyModeId {
-  try {
-    const raw = localStorage.getItem(ACTIVE_MODE_KEY)
-    return isDailyMode(raw) ? raw : 'termo'
-  } catch {
-    return 'termo'
-  }
+/** Last daily mode played and the day it was played on (older saves had no date). */
+export function loadActiveMode(): { mode: DailyModeId; dateKey: string } | null {
+  const data = readJson(ACTIVE_MODE_KEY) as { mode?: unknown; dateKey?: unknown } | null
+  if (!data || !isDailyMode(data.mode) || typeof data.dateKey !== 'string') return null
+  return { mode: data.mode, dateKey: data.dateKey }
 }
 
-export function saveActiveMode(mode: DailyModeId): void {
-  try {
-    localStorage.setItem(ACTIVE_MODE_KEY, mode)
-  } catch {
-    // ignore
-  }
+export function saveActiveMode(mode: DailyModeId, dateKey: string): void {
+  writeJson(ACTIVE_MODE_KEY, { mode, dateKey })
 }
 
 export interface VersusIdentity {
@@ -103,7 +98,8 @@ export function loadVersusIdentity(): VersusIdentity {
   const saved = readJson(PLAYER_KEY) as Partial<VersusIdentity> | null
   const identity: VersusIdentity = {
     playerId: typeof saved?.playerId === 'string' ? saved.playerId : randomId(),
-    name: typeof saved?.name === 'string' && saved.name ? saved.name : `Jogador ${Math.floor(Math.random() * 900 + 100)}`,
+    // Names saved before the length limit shrank are cut to fit. Default: "Jogador 42" (10 characters).
+    name: cleanName(saved?.name) ?? `Jogador ${Math.floor(Math.random() * 90 + 10)}`,
   }
   writeJson(PLAYER_KEY, identity)
   return identity

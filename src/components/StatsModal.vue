@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import type { PlayerStats, GameStatus } from '../engine/types'
+import { Skull } from '@lucide/vue'
 import ModalOverlay from './ModalOverlay.vue'
 
 const props = defineProps<{
@@ -115,7 +116,7 @@ onUnmounted(() => {
         </div>
       </div>
       <div class="dist-row">
-        <span class="dist-label">💀</span>
+        <span class="dist-label" aria-label="Derrotas"><Skull :size="17" :stroke-width="2.5" /></span>
         <div
           class="dist-bar"
           :class="{
@@ -211,6 +212,8 @@ onUnmounted(() => {
   width: 20px;
   text-align: center;
   flex-shrink: 0;
+  display: flex;
+  justify-content: center;
 }
 
 

@@ -7,6 +7,7 @@ import { celebrate } from '../game/celebrate'
 import { submitWithFeedback, praise } from '../game/feedback'
 import { toast } from '../composables/useToast'
 import { recordResult } from '../game/stats'
+import { nextDailyMode } from '../game/progress'
 import { getDictionary } from '../data/words'
 import { pickWords, getDateKey } from '../engine/seed'
 import { emojiGrid } from '../engine/game'
@@ -17,6 +18,7 @@ import Keyboard from '../components/Keyboard.vue'
 import StatsModal from '../components/StatsModal.vue'
 
 const props = defineProps<{ mode: DailyModeId }>()
+const emit = defineEmits<{ 'change-mode': [DailyModeId] }>()
 
 // The parent re-creates this component (via :key) when the mode changes, so
 // everything below is set up once per mode.
@@ -47,10 +49,10 @@ const game = useGameSession({
     if (status === 'won') {
       later(() => toast(praise(rows.length, spec.maxGuesses), 2000), revealed)
       later(celebrate, revealed + 200)
-      later(openStats, 3800)
+      later(() => openStats(true), 3800)
     } else {
       later(() => toast(answers.map((a) => a.toUpperCase()).join(' · '), 2500), revealed)
-      later(openStats, revealed + 2600)
+      later(() => openStats(true), revealed + 2600)
     }
   },
 })
@@ -66,9 +68,19 @@ useKeyboard({
 const showStats = ref(false)
 const stats = ref(storage.loadStats(mode.statsKey, spec.maxGuesses))
 
-function openStats() {
+/** Mode offered under the share button when the modal opens at the end of a game. */
+const nextMode = ref<DailyModeId | null>(null)
+
+function openStats(gameEnded = false) {
   stats.value = storage.loadStats(mode.statsKey, spec.maxGuesses)
+  nextMode.value = gameEnded ? nextDailyMode(mode.id) : null
   showStats.value = true
+}
+
+function goToNext() {
+  if (!nextMode.value) return
+  showStats.value = false
+  emit('change-mode', nextMode.value)
 }
 
 const shareText = computed(() => {
@@ -77,7 +89,7 @@ const shareText = computed(() => {
   return `Termo PT${name} ${dateKey} ${score}/${spec.maxGuesses}\n\n${emojiGrid(game.rows.value)}`
 })
 
-defineExpose({ openStats, reset: game.reset })
+defineExpose({ openStats: () => openStats(), reset: game.reset })
 </script>
 
 <template>
@@ -108,7 +120,10 @@ defineExpose({ openStats, reset: game.reset })
     :share-text="shareText"
     :answers="answers"
     :mode-label="mode.label"
+    :min-guesses="spec.boards"
+    :next-mode="nextMode && DAILY_MODES[nextMode].label"
     @close="showStats = false"
+    @next="goToNext"
   />
 </template>
 

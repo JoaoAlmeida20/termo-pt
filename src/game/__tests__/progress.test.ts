@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { startingMode } from '../progress'
+import { startingMode, nextDailyMode } from '../progress'
 import { DAILY_MODES, type DailyModeId } from '../modes'
 import { evaluateGuess } from '../../engine/evaluate'
 
@@ -48,5 +48,25 @@ describe('startingMode', () => {
   it('stays on the last mode once everything is finished', () => {
     for (const m of ['termo', 'dueto', 'quarteto'] as const) play(m, 'done')
     expect(startingMode({ mode: 'dueto', dateKey: TODAY }, TODAY)).toBe('dueto')
+  })
+})
+
+describe('nextDailyMode', () => {
+  it('points to the next unfinished mode, wrapping around', () => {
+    expect(nextDailyMode('termo', TODAY)).toBe('dueto')
+    play('dueto', 'done')
+    expect(nextDailyMode('termo', TODAY)).toBe('quarteto')
+    expect(nextDailyMode('quarteto', TODAY)).toBe('termo')
+  })
+
+  it('counts a game in progress as unfinished', () => {
+    play('dueto', 'half')
+    expect(nextDailyMode('termo', TODAY)).toBe('dueto')
+  })
+
+  it('returns null when everything else is finished', () => {
+    play('termo', 'done')
+    play('dueto', 'done')
+    expect(nextDailyMode('quarteto', TODAY)).toBeNull()
   })
 })

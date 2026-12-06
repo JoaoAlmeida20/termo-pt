@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watchEffect } from 'vue'
 import { isDailyMode, type DailyModeId, type ModeId } from './game/modes'
-import { startingMode, isDailyDone } from './game/progress'
+import { startingMode, dailyStatus } from './game/progress'
 import { getDateKey } from './engine/seed'
 import { useTheme } from './composables/useTheme'
 import { loadActiveMode, saveActiveMode, loadVersusIdentity, saveVersusName } from './storage/storage'
@@ -155,7 +155,11 @@ function switchToDaily(mode: DailyModeId) {
 
 saveActiveMode(lastDaily.value, getDateKey())
 
-const isDone = (mode: ModeId) => isDailyMode(mode) && isDailyDone(mode)
+function result(mode: ModeId): 'won' | 'lost' | null {
+  if (!isDailyMode(mode)) return null
+  const s = dailyStatus(mode)
+  return s === 'won' || s === 'lost' ? s : null
+}
 </script>
 
 <template>
@@ -163,7 +167,7 @@ const isDone = (mode: ModeId) => isDailyMode(mode) && isDailyDone(mode)
     :is-dark="theme.isDark.value"
     :current-mode="activeMode"
     :modes="modes"
-    :is-done="isDone"
+    :result="result"
     @toggle-theme="theme.toggle"
     @show-help="showHelp = true"
     @show-info="openAbout"
@@ -184,7 +188,13 @@ const isDone = (mode: ModeId) => isDailyMode(mode) && isDailyDone(mode)
     @leave="exitVersus"
     @failed="onVersusFailed"
   />
-  <DailyGame v-else-if="activeMode !== 'versus'" ref="dailyRef" :key="activeMode" :mode="activeMode" />
+  <DailyGame
+    v-else-if="activeMode !== 'versus'"
+    ref="dailyRef"
+    :key="activeMode"
+    :mode="activeMode"
+    @change-mode="changeMode"
+  />
 
   <VersusMenu
     v-if="menu && identity"

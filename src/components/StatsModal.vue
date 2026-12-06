@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import type { PlayerStats, GameStatus } from '../engine/types'
-import { Skull } from '@lucide/vue'
+import { Skull, ArrowRight } from '@lucide/vue'
 import ModalOverlay from './ModalOverlay.vue'
 
 const props = defineProps<{
@@ -12,10 +12,15 @@ const props = defineProps<{
   answers: string[]
   /** Stats are kept per mode; shown under the title. */
   modeLabel: string
+  /** Fewest guesses that can win (one per board); the chart starts there. */
+  minGuesses: number
+  /** Label of the mode to play next, offered when the modal opens at the end of a game. */
+  nextMode?: string | null
 }>()
 
 defineEmits<{
   close: []
+  next: []
 }>()
 
 const copied = ref(false)
@@ -35,6 +40,11 @@ function winPercent() {
 }
 
 const lossCount = computed(() => Math.max(0, props.stats.gamesPlayed - props.stats.gamesWon))
+
+/** Distribution rows that can be reached, as [guess count, games]. */
+const distribution = computed(() =>
+  props.stats.guessDistribution.map((count, i) => [i + 1, count] as const).slice(props.minGuesses - 1),
+)
 
 function maxDistribution() {
   return Math.max(...props.stats.guessDistribution, lossCount.value, 1)
@@ -99,15 +109,15 @@ onUnmounted(() => {
     <h3 class="dist-title">Distribuição</h3>
     <div class="distribution">
       <div
-        v-for="(count, i) in stats.guessDistribution"
-        :key="i"
+        v-for="[guesses, count] in distribution"
+        :key="guesses"
         class="dist-row"
       >
-        <span class="dist-label">{{ i + 1 }}</span>
+        <span class="dist-label">{{ guesses }}</span>
         <div
           class="dist-bar"
           :class="{
-            'dist-bar--today': gameStatus === 'won' && i === guessCount - 1,
+            'dist-bar--today': gameStatus === 'won' && guesses === guessCount,
             'dist-bar--empty': count === 0,
           }"
           :style="count > 0 ? { width: `${Math.max((count / maxDistribution()) * 100, 7)}%` } : {}"
@@ -137,9 +147,16 @@ onUnmounted(() => {
         <div class="next-word-countdown">{{ timeUntilMidnight }}</div>
       </div>
       <button v-blur-on-click class="share-btn" @click="share">
-        {{ copied ? 'Copiado!' : 'Partilhar' }}
+        <!-- Both labels share one grid cell so the button keeps the wider one's size. -->
+        <span :class="{ hidden: copied }">Partilhar</span>
+        <span :class="{ hidden: !copied }" aria-live="polite">Copiado!</span>
       </button>
     </div>
+
+    <button v-if="nextMode && gameStatus !== 'playing'" v-blur-on-click class="next-btn" @click="$emit('next')">
+      Jogar {{ nextMode }}
+      <ArrowRight :size="20" :stroke-width="2.5" />
+    </button>
   </ModalOverlay>
 </template>
 
@@ -251,9 +268,8 @@ onUnmounted(() => {
 
 .bottom-row {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
   margin-top: 20px;
 }
@@ -269,8 +285,8 @@ onUnmounted(() => {
   text-transform: uppercase;
   color: var(--color-text);
   font-weight: 700;
-  align-self: center;
-  white-space: nowrap;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .next-word-countdown {
@@ -281,7 +297,9 @@ onUnmounted(() => {
 }
 
 .share-btn {
-  padding: 12px 32px;
+  display: grid;
+  width: 100%;
+  padding: 12px 8px;
   background: var(--color-correct);
   color: white;
   font-size: 18px;
@@ -290,7 +308,33 @@ onUnmounted(() => {
   text-transform: uppercase;
 }
 
-.share-btn:hover {
+.share-btn > span {
+  grid-area: 1 / 1;
+}
+
+.share-btn > .hidden {
+  visibility: hidden;
+}
+
+.share-btn:hover,
+.next-btn:hover {
   opacity: 0.9;
+}
+
+.next-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: none;
+  border: 2px solid var(--color-correct);
+  color: var(--color-correct);
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 4px;
+  text-transform: uppercase;
 }
 </style>

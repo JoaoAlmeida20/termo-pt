@@ -20,6 +20,19 @@ export function isDailyDone(id: DailyModeId, dateKey = getDateKey()): boolean {
 }
 
 /**
+ * Mode to suggest after finishing `current`: the next unfinished one in
+ * Termo → Dueto → Quarteto order, wrapping around. Null when all are finished.
+ */
+export function nextDailyMode(current: DailyModeId, dateKey = getDateKey()): DailyModeId | null {
+  const i = DAILY_ORDER.indexOf(current)
+  for (let step = 1; step < DAILY_ORDER.length; step++) {
+    const m = DAILY_ORDER[(i + step) % DAILY_ORDER.length]
+    if (!isDailyDone(m, dateKey)) return m
+  }
+  return null
+}
+
+/**
  * Mode to open on load. A new day starts at Termo. On the same day, return to the
  * last mode unless it's finished, then to the first unfinished one (Termo → Dueto
  * → Quarteto); with everything finished, stay on the last mode.

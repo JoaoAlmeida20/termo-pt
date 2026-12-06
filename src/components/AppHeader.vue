@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { ref, nextTick, onMounted, onUnmounted } from 'vue'
-import { RotateCcw, CircleQuestionMark, Info, ChevronDown, ChartNoAxesColumn, Sun, Moon, Check } from '@lucide/vue'
+import { RotateCcw, CircleQuestionMark, Info, ChevronDown, ChartNoAxesColumn, Sun, Moon, Check, X } from '@lucide/vue'
 import type { ModeId } from '../game/modes'
 
 const props = defineProps<{
   isDark: boolean
   currentMode: ModeId
   modes: ModeId[]
-  /** Finished today (shown with a check in the menu). */
-  isDone: (mode: ModeId) => boolean
+  /** Today's result, shown in the menu: a check when won, a cross when lost. */
+  result: (mode: ModeId) => 'won' | 'lost' | null
 }>()
 
 const emit = defineEmits<{
@@ -112,7 +112,8 @@ onUnmounted(() => document.removeEventListener('click', onDocumentClick))
             @click="selectMode(m)"
           >
             <span class="item-name">{{ m.toUpperCase() }}</span>
-            <Check v-if="isDone(m)" :size="16" :stroke-width="3" class="item-done" aria-label="Feito hoje" />
+            <Check v-if="result(m) === 'won'" :size="16" :stroke-width="3" class="item-done" aria-label="Ganho hoje" />
+            <X v-else-if="result(m) === 'lost'" :size="16" :stroke-width="3" class="item-done item-done--lost" aria-label="Perdido hoje" />
           </button>
         </div>
       </Transition>
@@ -247,6 +248,10 @@ onUnmounted(() => document.removeEventListener('click', onDocumentClick))
   color: var(--color-correct);
 }
 
+.item-done--lost {
+  color: var(--color-wrong);
+}
+
 .dropdown-item:hover,
 .dropdown-item:focus-visible {
   background: var(--color-header-border);
@@ -259,7 +264,8 @@ onUnmounted(() => document.removeEventListener('click', onDocumentClick))
 .icon-btn {
   background: none;
   color: var(--color-text);
-  width: 40px;
+  /* Narrower on small phones so the longest title (QUARTETO) still fits. */
+  width: clamp(32px, 10vw, 40px);
   height: 40px;
   flex-shrink: 0;
   display: flex;

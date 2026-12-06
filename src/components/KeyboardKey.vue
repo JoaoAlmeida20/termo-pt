@@ -65,8 +65,9 @@ const segments = computed(() => {
 <style scoped>
 .key {
   height: clamp(32px, calc((100cqh - 18px) / 3), 58px);
-  min-width: 28px;
-  padding: 0 4px;
+  /* Shrinks freely: ten keys a row must fit the narrowest phones. */
+  min-width: 0;
+  padding: 0 2px;
   border-radius: 4px;
   background-color: var(--color-key-bg);
   color: var(--color-key-text);

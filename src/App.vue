@@ -15,6 +15,7 @@ import AboutPage from './views/AboutPage.vue'
 import VersusMenu from './components/versus/VersusMenu.vue'
 import DailyGame from './views/DailyGame.vue'
 import VersusGame from './views/VersusGame.vue'
+import PracticeGame from './views/PracticeGame.vue'
 
 const theme = useTheme()
 const versusUrl = versusServerUrl()
@@ -24,6 +25,7 @@ const activeMode = ref<ModeId>(lastDaily.value)
 const showHelp = ref(false)
 const dailyRef = ref<InstanceType<typeof DailyGame> | null>(null)
 const versusRef = ref<InstanceType<typeof VersusGame> | null>(null)
+const practiceRef = ref<InstanceType<typeof PracticeGame> | null>(null)
 
 // ---------------------------------------------------------------- about page (?sobre)
 
@@ -128,10 +130,17 @@ if (linked) enterVersus(linked, false)
 
 // ---------------------------------------------------------------- modes
 
-const modes = computed<ModeId[]>(() => (versusUrl ? ['termo', 'dueto', 'quarteto', 'versus'] : ['termo', 'dueto', 'quarteto']))
+const modes = computed<ModeId[]>(() => [
+  'termo',
+  'dueto',
+  'quarteto',
+  ...(versusUrl ? (['versus'] as const) : []),
+  // Playground for any shape, `npm run dev` only.
+  ...(import.meta.env.DEV ? (['treino'] as const) : []),
+])
 
 /** Mode switch waiting for "leave the match?" confirmation. */
-const pendingMode = ref<DailyModeId | null>(null)
+const pendingMode = ref<DailyModeId | 'treino' | null>(null)
 
 function changeMode(mode: ModeId) {
   if (mode === 'versus') {
@@ -145,11 +154,14 @@ function changeMode(mode: ModeId) {
   switchToDaily(mode)
 }
 
-function switchToDaily(mode: DailyModeId) {
+/** Leaves versus (if in it) for a daily mode, or for the dev playground (not remembered). */
+function switchToDaily(mode: DailyModeId | 'treino') {
   pendingMode.value = null
   if (versus.value) exitVersus()
-  saveActiveMode(mode, getDateKey())
-  lastDaily.value = mode
+  if (mode !== 'treino') {
+    saveActiveMode(mode, getDateKey())
+    lastDaily.value = mode
+  }
   activeMode.value = mode
 }
 
@@ -172,6 +184,7 @@ function result(mode: ModeId): 'won' | 'lost' | null {
     @show-help="showHelp = true"
     @show-info="openAbout"
     @show-stats="dailyRef?.openStats()"
+    @show-settings="practiceRef?.openSettings()"
     @clear-game="dailyRef?.reset()"
     @change-mode="changeMode"
   />
@@ -188,6 +201,7 @@ function result(mode: ModeId): 'won' | 'lost' | null {
     @leave="exitVersus"
     @failed="onVersusFailed"
   />
+  <PracticeGame v-else-if="activeMode === 'treino'" ref="practiceRef" />
   <DailyGame
     v-else-if="activeMode !== 'versus'"
     ref="dailyRef"

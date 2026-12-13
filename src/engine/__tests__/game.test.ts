@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { evaluateGuess } from '../evaluate'
-import { gameStatus, boardStatuses, boardGuesses, defaultMaxGuesses } from '../game'
+import { gameStatus, boardStatuses, boardGuesses, defaultMaxGuesses, recommendedTries } from '../game'
 import type { Row } from '../types'
 
 const answers = ['corar', 'termo']
@@ -10,6 +10,16 @@ const spec = { boards: 2, wordLength: 5, maxGuesses: 3 }
 describe('game status', () => {
   it('matches the classic modes', () => {
     expect([1, 2, 4].map(defaultMaxGuesses)).toEqual([6, 7, 9])
+  })
+
+  it('recommends tries per shape, equal to the classic modes at 5 letters', () => {
+    const table = (len: number) => [1, 2, 3, 4].map((b) => recommendedTries(b, len))
+    expect(table(4)).toEqual([7, 8, 9, 10])
+    expect(table(5)).toEqual([6, 7, 8, 9])
+    expect(table(6)).toEqual([6, 7, 8, 9])
+    expect(table(3)).toEqual([8, 9, 10, 11])
+    expect(table(7)).toEqual([7, 7, 8, 9])
+    expect(table(8)).toEqual([6, 7, 8, 9])
   })
 
   it('is playing until every board is solved or guesses run out', () => {

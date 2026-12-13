@@ -2,7 +2,8 @@ import type { GameSpec } from '../engine/types'
 import { defaultMaxGuesses } from '../engine/game'
 
 export type DailyModeId = 'termo' | 'dueto' | 'quarteto'
-export type ModeId = DailyModeId | 'versus'
+/** 'treino': dev-only playground with any shape and random words (see PracticeGame.vue). */
+export type ModeId = DailyModeId | 'versus' | 'treino'
 
 export interface DailyMode {
   id: DailyModeId

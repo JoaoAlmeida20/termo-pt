@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Summarise the kaikki.org English-Wiktionary Portuguese dump per 5-letter word.
+"""Summarise the kaikki.org English-Wiktionary Portuguese dump per N-letter word
+(N = first argument, else WORD_LEN in the environment, else 5).
 
 Input : sources/wiktionary/kaikki-pt.jsonl.gz
-Output: work/wiktionary_c5.tsv with one row per 5-letter (lower-case) headword:
+Output: work/wiktionary_c<N>.tsv with one row per N-letter (lower-case) headword:
 
   lex_pos       POS of entries that have real (non form-of) senses
   formof        form-of kinds: plural / fem / verb / alt  (comma-separated)
@@ -30,12 +31,13 @@ Output: work/wiktionary_c5.tsv with one row per 5-letter (lower-case) headword:
 """
 import gzip
 import json
+import os
 import sys
 from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-N = int(sys.argv[1]) if len(sys.argv) > 1 else 5
+N = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("WORD_LEN", "5"))
 
 BR_TAGS = {"Brazil", "South-Brazil", "Northeast-Brazil", "São-Paulo", "Rio-de-Janeiro",
            "Rio-Grande-do-Sul", "Minas-Gerais", "Bahia", "Pernambuco", "Amazonas", "Pará",

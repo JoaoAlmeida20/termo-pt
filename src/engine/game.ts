@@ -6,6 +6,26 @@ export function defaultMaxGuesses(boards: number): number {
   return boards + 5
 }
 
+/**
+ * Tries for any shape, relative to the 5-letter classic modes. Longer words take
+ * fewer guesses (each one tests more letters, and fewer words share a pattern);
+ * shorter ones take more (gato/pato/rato...). A simulated player gave the
+ * difference per length; this applies half of it, rounded towards more tries,
+ * because people don't recall long words as easily as the simulation does, plus
+ * one more try from 7 letters on, where playtesting found people getting stuck.
+ */
+export function recommendedTries(boards: number, wordLength: number): number {
+  return defaultMaxGuesses(boards) + lengthAdjust(wordLength, boards)
+}
+
+function lengthAdjust(wordLength: number, boards: number): number {
+  if (wordLength <= 3) return 2
+  if (wordLength === 4) return 1
+  if (wordLength <= 6) return 0
+  if (wordLength === 7) return boards === 1 ? 1 : 0
+  return 0
+}
+
 /** Index of the row that solved this board, or -1. */
 export function solvedAt(rows: Row[], board: number): number {
   return rows.findIndex((r) => r.evaluations[board] && isSolved(r.evaluations[board]))

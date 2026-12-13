@@ -14,6 +14,9 @@ European Portuguese Wordle clone: Vue 3 + Vite static site (GitHub Pages) with d
 | `cd worker && npx vitest run` | lobby state machine tests |
 | `npm run shots` | screenshot pass over the UI (see below) |
 
+In `npm run dev` only, the mode menu also has TREINO: a playground with random words for any
+number of words, word length and tries (sliders button in the header). Use it to playtest shapes.
+
 ## Checking the UI visually
 
 No browser extension needed. `scripts/ui/` drives the running dev app with Playwright
@@ -43,7 +46,8 @@ contexts for multiplayer, and take screenshots mid-animation where timing matter
   saved games and stats.
 - `src/versus/protocol.ts` is shared by the client and the worker. Bump `PROTOCOL_VERSION`
   on wire changes, and deploy the worker and the site together.
-- Word lists in `src/data/` are copies of `corpus/words-*.txt`. See `corpus/README.md`.
+- Word lists in `src/data/` are copies of `corpus/words-*.txt` (5 letters, plus `-<n>` for 3, 4, 6, 7
+  and 8). See `corpus/README.md`.
 
 ## UI copy
 

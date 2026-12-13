@@ -27,16 +27,39 @@ Researched autonomously by agent, then revised. Technical reports (open in a bro
 Same format as the canonical lists (one word per line, UTF-8, lowercase, accented),
 so promoting is a copy (see `corpus/README.md`).
 
+## Other word lengths
+
+The same rules build lists for any length: `WORD_LEN=<n>` in the environment
+(default 5) selects it for every per-length script, whose work files are
+suffixed `_c<n>`. `LENGTHS="5 6 7" scripts/run_all.sh` picks the lengths
+(default 3..8, the ones the game uses; ~4 min). 5 letters writes `output/` as before (and must stay
+byte-identical to the canonical lists); other lengths write
+`output/len-<n>/words-{answer,valid}.txt` with no strict variant. The
+evaluation steps (`eval_br.py`, `40_evaluate.py`) and the gold sets are
+5-letter only.
+
+| letters | answers | valid |
+|---|---|---|
+| 3 | 191 | 480 |
+| 4 | 714 | 2,132 |
+| 5 | 1,795 | 6,972 |
+| 6 | 2,405 | 14,681 |
+| 7 | 2,977 | 27,213 |
+| 8 | 3,209 | 42,304 |
+
+9 and 10 letters also build (2,726 / 54,033 and 2,061 / 60,849) but were left
+out of the game: long words are clumsy to type and recall.
+
 ## Pipeline
 
 ```
 scripts/fetch_sources.sh      download sources into sources/ (git-ignored, ~600 MB)
-scripts/run_all.sh            rebuild everything (~1 min)
+scripts/run_all.sh            rebuild everything (~1 min per length)
   01_local_corpora.py         inputs/*.xlsx (SUBTLEX-PT + ESCOLEX) -> work/*.tsv
   hunspell_expand.py          unmunch Hunspell pt_PT / pt_BR (with Natura morphology)
   05_wiktionary.py            kaikki.org Wiktionary -> per-word tags
-  10_features.py              join all sources -> work/features_c5.tsv
-  20_select.py                rules -> output/
+  10_features.py              join all sources -> work/features_c<n>.tsv
+  20_select.py                rules -> output/ (5 letters) or output/len-<n>/
   eval_br.py                  BR detector on gold + LanguageTool held-out pairs
   40_evaluate.py              coverage / leakage / collisions -> metrics.json
   (not run) 30_review_merge.py  merge frozen LLM review batches -> eval/llm_review.tsv

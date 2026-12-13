@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, nextTick, onMounted, onUnmounted } from 'vue'
-import { RotateCcw, CircleQuestionMark, Info, ChevronDown, ChartNoAxesColumn, Sun, Moon, Check, X } from '@lucide/vue'
+import { RotateCcw, CircleQuestionMark, Info, ChevronDown, ChartNoAxesColumn, SlidersHorizontal, Sun, Moon, Check, X } from '@lucide/vue'
 import type { ModeId } from '../game/modes'
 
 const props = defineProps<{
@@ -16,6 +16,7 @@ const emit = defineEmits<{
   'show-help': []
   'show-info': []
   'show-stats': []
+  'show-settings': []
   'clear-game': []
   'change-mode': [ModeId]
 }>()
@@ -77,7 +78,7 @@ onUnmounted(() => document.removeEventListener('click', onDocumentClick))
 <template>
   <header class="header">
     <div class="header-side">
-      <button v-if="isDev && currentMode !== 'versus'" v-blur-on-click class="icon-btn debug-btn" @click="$emit('clear-game')" aria-label="Debug: limpar jogo" title="Debug: limpar jogo">
+      <button v-if="isDev && currentMode !== 'versus' && currentMode !== 'treino'" v-blur-on-click class="icon-btn debug-btn" @click="$emit('clear-game')" aria-label="Debug: limpar jogo" title="Debug: limpar jogo">
         <RotateCcw :size="20" />
       </button>
       <button v-blur-on-click class="icon-btn" @click="$emit('show-help')" aria-label="Ajuda">
@@ -120,7 +121,10 @@ onUnmounted(() => document.removeEventListener('click', onDocumentClick))
     </div>
 
     <div class="header-side header-side--right">
-      <button v-if="currentMode !== 'versus'" v-blur-on-click class="icon-btn" @click="$emit('show-stats')" aria-label="Estatísticas">
+      <button v-if="currentMode === 'treino'" v-blur-on-click class="icon-btn" @click="$emit('show-settings')" aria-label="Definições">
+        <SlidersHorizontal :size="24" />
+      </button>
+      <button v-else-if="currentMode !== 'versus'" v-blur-on-click class="icon-btn" @click="$emit('show-stats')" aria-label="Estatísticas">
         <ChartNoAxesColumn :size="24" />
       </button>
       <button v-blur-on-click class="icon-btn" @click="$emit('toggle-theme')" aria-label="Tema">

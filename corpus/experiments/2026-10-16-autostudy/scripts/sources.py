@@ -5,9 +5,13 @@ Each frequency loader returns (counts: dict[str, int], total_tokens: int) over
 pre-AO90 spellings of 5-letter words (which may be 6 letters long) can be looked up.
 Sources that are missing on disk return empty results, so the pipeline still
 runs with a subset of sources.
+
+Word length: WORD_LEN in the environment (default 5). Per-length work files are
+suffixed _c<LEN> (features_c5.tsv, hun_ptPT_lo_c6.tsv, ...).
 """
 import csv
 import gzip
+import os
 import re
 import tarfile
 from pathlib import Path
@@ -16,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "sources"
 WORK = ROOT / "work"
 ALPHA = re.compile(r"^[a-záéíóúâêôãõàüç]+$")
+LEN = int(os.environ.get("WORD_LEN", "5"))
 
 
 def _add(d, w, c):
@@ -217,8 +222,8 @@ def leipzig_cased(name):
 # ── dictionaries ────────────────────────────────────────────────────────────
 
 def hunspell_forms(tag):
-    """5-letter expansion produced by hunspell_expand.py: {form: row}."""
-    p = WORK / f"hun_{tag}_c5.tsv"
+    """LEN-letter expansion produced by hunspell_expand.py: {form: row}."""
+    p = WORK / f"hun_{tag}_c{LEN}.tsv"
     if not p.exists():
         return {}
     return {r["form"]: r for r in read_tsv(p)}
@@ -226,7 +231,7 @@ def hunspell_forms(tag):
 
 def wiktionary():
     """Per-word summary built by 05_wiktionary.py: {word: row}."""
-    p = WORK / "wiktionary_c5.tsv"
+    p = WORK / f"wiktionary_c{LEN}.tsv"
     if not p.exists():
         return {}
     return {r["word"]: r for r in read_tsv(p)}

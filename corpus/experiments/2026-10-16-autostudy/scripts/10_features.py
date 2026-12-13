@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Join every source into one feature table: work/features_c5.tsv.
+"""Join every source into one feature table: work/features_c<LEN>.tsv
+(LEN = WORD_LEN in the environment, default 5).
 
-Candidate universe = 5-letter words known to at least one *dictionary*
+Candidate universe = LEN-letter words known to at least one *dictionary*
 (Hunspell pt_PT, Hunspell pt_BR, Wiktionary). Corpus-only strings are mostly
 typos, names and foreign words, so they are not candidates.
 
@@ -18,7 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with python -P
 import sources as S  # noqa: E402
 
-OUT = S.WORK / "features_c5.tsv"
+OUT = S.WORK / f"features_c{S.LEN}.tsv"
 
 
 def strip_accents(w):
@@ -58,10 +59,10 @@ def main():
             c = cased.setdefault(w, [0, 0])
             c[0] += cap
             c[1] += low
-    natura_ao = {w for w in S.natura_wordlist("ao") if len(w) == 5 and w.islower()}  # names are capitalised
+    natura_ao = {w for w in S.natura_wordlist("ao") if len(w) == S.LEN and w.islower()}  # names are capitalised
 
     cands = set(hun_pt) | set(hun_br) | {w for w, r in wik.items() if r["name_only"] != "1"}
-    cands = {w for w in cands if len(w) == 5 and S.ALPHA.match(w)}
+    cands = {w for w in cands if len(w) == S.LEN and S.ALPHA.match(w)}
     # pre-AO90 spelling of each AO90 form (from Natura's PREAO90 annotation)
     preao = {w: r["preao"] for w, r in hun_pt.items() if r.get("preao") and r["preao"] != w}
 

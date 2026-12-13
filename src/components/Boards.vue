@@ -111,4 +111,12 @@ const layoutVars = computed(() => {
   flex-direction: column;
   min-height: 0;
 }
+
+/* Two columns with an odd count (3 boards): the last one sits alone, centred under the pair. */
+@media (max-width: 599px) {
+  .board-cell:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}
 </style>

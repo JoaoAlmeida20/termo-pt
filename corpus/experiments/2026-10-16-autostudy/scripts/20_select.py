@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Build answer / valid lists from work/features_c5.tsv.
+"""Build answer / valid lists from work/features_c<LEN>.tsv.
 
 Usage: python -P 20_select.py [--fam 2.75] [--floor 2.25] [--out DIR] [--review FILE]
+
+LEN = WORD_LEN in the environment (default 5). --out defaults to output/ for 5
+letters and output/len-<LEN>/ otherwise. The rules are the same for every length.
 
 ANSWERS — every rule must pass:
   spelling    EP AO90 spelling: in Hunspell pt_PT (Natura), or (in pt_BR/Wiktionary,
@@ -297,7 +300,7 @@ def classify(rows, fam_min, review, floor=PROMOTE_FLOOR):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fam", type=float, default=2.75)
-    ap.add_argument("--out", default=str(S.ROOT / "output"))
+    ap.add_argument("--out", default=str(S.ROOT / "output" / ("" if S.LEN == 5 else f"len-{S.LEN}")))
     ap.add_argument("--floor", type=float, default=PROMOTE_FLOOR,
                     help="hard familiarity floor (only matters below --fam with --review)")
     ap.add_argument("--review", default=None,
@@ -308,7 +311,7 @@ def main():
                     help="exclude feminine forms of adjectives/nouns (obesa, tonta) from answers")
     args = ap.parse_args()
 
-    rows = S.read_tsv(S.WORK / "features_c5.tsv")
+    rows = S.read_tsv(S.WORK / f"features_c{S.LEN}.tsv")
     review = {} if args.no_review or not args.review else load_review(args.review)
     answers, reasons, valid = classify(rows, args.fam, review, min(args.floor, args.fam))
     if args.no_fem:
@@ -334,7 +337,8 @@ def main():
     if not args.no_preao:
         for h in S.read_tsv(S.WORK / "hun_ptPT_lo_all.tsv"):
             p = h["preao"]
-            if len(p) == 5 and p == p.lower() and p != h["form"]:
+            # letters only: pre-AO hyphenations (co-réu, mini-saia) can't be typed
+            if len(p) == S.LEN and p == p.lower() and p != h["form"] and S.ALPHA.match(p):
                 k = strip_accents(p)
                 if k not in by_key:
                     by_key[k] = ((False, False, False, 0), p)
@@ -350,7 +354,7 @@ def main():
         fh.write("word\tfam\tshape\tbr_lean\n")
         for r in sorted(answers, key=lambda r: -r["_fam"]):
             fh.write(f"{r['word']}\t{r['_fam']:.3f}\t{lemma_shape(r)[0]}\t{int(is_br_lean(r))}\n")
-    with open(S.WORK / "reasons.tsv", "w", encoding="utf-8") as fh:
+    with open(S.WORK / f"reasons_c{S.LEN}.tsv", "w", encoding="utf-8") as fh:
         fh.write("word\tfam\treasons\tbr_lean\tshape\n")
         for r in rows:
             fh.write(f"{r['word']}\t{r['_fam']:.3f}\t{','.join(reasons[r['word']])}\t"

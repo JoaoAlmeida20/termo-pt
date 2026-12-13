@@ -13,10 +13,10 @@ defineEmits<{
   press: []
 }>()
 
-// Positions for segment slots based on count
-const segmentPositions: Record<number, string[]> = {
-  2: ['left', 'right'],
-  4: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+const COLOR: Record<LetterState, string> = {
+  correct: 'var(--color-correct)',
+  present: 'var(--color-present)',
+  absent: 'var(--color-absent)',
 }
 
 const isSplit = computed(() => props.states !== undefined && props.states.length > 1)
@@ -26,16 +26,21 @@ const singleState = computed<LetterState | undefined>(() => {
   return props.states[0]
 })
 
-const segments = computed(() => {
-  if (!isSplit.value || !props.states) return []
-  const n = props.states.length
-  const positions = segmentPositions[n]
-  return props.states.map((state, i) => ({
-    state,
-    position: positions?.[i] ?? 'slice',
-    // Any other board count: equal vertical slices
-    style: positions ? undefined : { left: `${(i * 100) / n}%`, width: `${100 / n}%`, top: 0, height: '100%' },
-  }))
+/**
+ * One colour per board, painted as a single background with hard stops: 2 boards
+ * left | right, 4 boards in quadrants (top-left, top-right, bottom-left,
+ * bottom-right), any other count in vertical slices. Separate stacked boxes would
+ * leave hairline seams where their edges meet at fractional key sizes.
+ */
+const splitStyle = computed(() => {
+  if (!isSplit.value || !props.states) return undefined
+  const c = props.states.map((s) => COLOR[s])
+  if (c.length === 4) {
+    // Clockwise from 12 o'clock: top-right, bottom-right, bottom-left, top-left.
+    return { background: `conic-gradient(${c[1]} 0 25%, ${c[3]} 0 50%, ${c[2]} 0 75%, ${c[0]} 0)` }
+  }
+  const stops = c.map((color, i) => `${color} ${(i * 100) / c.length}% ${((i + 1) * 100) / c.length}%`)
+  return { background: `linear-gradient(to right, ${stops.join(', ')})` }
 })
 </script>
 
@@ -47,17 +52,11 @@ const segments = computed(() => {
       singleState ? `key--${singleState}` : '',
       { 'key--wide': wide, 'key--split': isSplit },
     ]"
+    :style="splitStyle"
     :aria-label="ariaLabel"
     @click="$emit('press')"
     @mousedown.prevent
   >
-    <span
-      v-for="(seg, i) in segments"
-      :key="i"
-      class="key-segment"
-      :class="[`key-segment--${seg.position}`, `key-segment--${seg.state}`]"
-      :style="seg.style"
-    />
     <span class="key-label">{{ label }}</span>
   </button>
 </template>
@@ -107,29 +106,10 @@ const segments = computed(() => {
   opacity: 0.8;
 }
 
-/* Split key layout */
+/* Split key: the board colours are its background (see splitStyle). */
 .key--split {
-  position: relative;
-  overflow: hidden;
   color: var(--color-tile-text);
 }
-
-.key-segment {
-  position: absolute;
-  background-color: var(--color-key-bg);
-}
-
-.key-segment--left   { left: 0;   top: 0;    width: 50%; height: 100%; }
-.key-segment--right  { right: 0;  top: 0;    width: 50%; height: 100%; }
-
-.key-segment--top-left     { left: 0;   top: 0;    width: 50%; height: 50%; }
-.key-segment--top-right    { right: 0;  top: 0;    width: 50%; height: 50%; }
-.key-segment--bottom-left  { left: 0;   bottom: 0; width: 50%; height: 50%; }
-.key-segment--bottom-right { right: 0;  bottom: 0; width: 50%; height: 50%; }
-
-.key-segment--correct { background-color: var(--color-correct); }
-.key-segment--present { background-color: var(--color-present); }
-.key-segment--absent  { background-color: var(--color-absent); }
 
 .key-label {
   position: relative;

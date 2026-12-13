@@ -1,4 +1,4 @@
-import type { PlayerStats, Row, EvaluatedGuess } from '../engine/types'
+import type { PlayerStats, Row, EvaluatedGuess, GameSpec } from '../engine/types'
 import { defaultStats } from '../game/stats'
 import { isDailyMode, type DailyModeId } from '../game/modes'
 import { cleanName } from '../versus/protocol'
@@ -11,6 +11,17 @@ export interface SavedGame {
   dateKey: string
   rows: Row[]
   currentInput: string
+  /** Shape the game was played with (saved since Sortido, whose shape changes daily). */
+  spec?: GameSpec
+}
+
+function isSpec(s: unknown): s is GameSpec {
+  const o = s as Record<string, unknown> | null
+  return !!o && typeof o === 'object' && [o.boards, o.wordLength, o.maxGuesses].every((n) => Number.isInteger(n))
+}
+
+export function sameSpec(a: GameSpec, b: GameSpec): boolean {
+  return a.boards === b.boards && a.wordLength === b.wordLength && a.maxGuesses === b.maxGuesses
 }
 
 function readJson(key: string): unknown {
@@ -40,7 +51,9 @@ export function loadGame(key: string): SavedGame | null {
   if (!data || typeof data.dateKey !== 'string') return null
   const currentInput = typeof data.currentInput === 'string' ? data.currentInput : ''
   if (data.v === 2 && Array.isArray(data.rows)) {
-    return { v: 2, dateKey: data.dateKey, rows: data.rows as Row[], currentInput }
+    const game: SavedGame = { v: 2, dateKey: data.dateKey, rows: data.rows as Row[], currentInput }
+    if (isSpec(data.spec)) game.spec = data.spec
+    return game
   }
   if (Array.isArray(data.guesses)) {
     const rows: Row[] = (data.guesses as unknown[]).map((g) =>

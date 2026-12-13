@@ -5,6 +5,7 @@
 //
 //   npm run shots:rooms                  all sizes, 2..8
 //   npm run shots:rooms -- --sizes=4,8   just these
+//   npm run shots:rooms -- --letters=8   another word length (default 5)
 import path from 'node:path'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import * as H from './harness.mjs'
@@ -12,6 +13,7 @@ import * as H from './harness.mjs'
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1]
 const OUT = path.join(H.OUT, 'rooms')
 const SIZES = (arg('sizes') ?? '2,3,4,5,6,7,8').split(',').map(Number)
+const LETTERS = Number(arg('letters') ?? 5)
 await H.requireServer()
 await H.requireServer(H.WORKER_URL, 'start it with `npm run dev` in worker/')
 mkdirSync(OUT, { recursive: true })
@@ -20,7 +22,7 @@ async function snap(page, id, title, n) {
   const file = `${id}.jpg`
   await page.screenshot({ path: path.join(OUT, file), type: 'jpeg', quality: 80 })
   const vp = page.viewportSize()
-  manifest.push({ id, file, title, n, device: vp.width >= 900 ? 'desktop' : 'mobile' })
+  manifest.push({ id, file, title, n, letters: LETTERS, device: vp.width >= 900 ? 'desktop' : 'mobile' })
   console.log('shot', id)
 }
 
@@ -35,7 +37,7 @@ const ready = (p) => p.click('.actions .btn--primary')
 const W = H.wait
 
 async function botGuesses(host, bots) {
-  const words = await H.validWords(host.page, 40)
+  const words = await H.validWords(host.page, 40, [], LETTERS)
   let k = 0
   for (let r = 0; r < 3; r++) {
     for (let i = 0; i < bots.length; i++) if ((i + r) % 3 !== 2) await H.guess(bots[i].page, words[k++ % words.length])
@@ -54,7 +56,7 @@ async function solve(page) {
 }
 
 for (const n of SIZES) {
-  const G = `p${n}`
+  const G = `p${n}${LETTERS === 5 ? '' : `-l${LETTERS}`}`
   const host = await member('Ana', 'mobile', 'dark')
   await host.page.goto(H.BASE)
   await W(500)
@@ -72,6 +74,7 @@ for (const n of SIZES) {
   }
   await host.page.click('.segmented button:has-text("MD3")')
   await W(300)
+  await H.setLobbyLetters(host.page, LETTERS)
   for (const b of bots.slice(0, Math.ceil(bots.length / 2))) await ready(b.page)
   await W(500)
   await snap(host.page, `${G}-lobby-mobile`, 'Sala (anfitrião)', n)

@@ -95,8 +95,18 @@ export async function switchMode(page, mode) {
   await wait(400)
 }
 
-/** Time for a submitted row to finish flipping (5 letters). */
+/** Time for a submitted row to finish flipping (any length: long rows flip faster). */
 export const REVEAL_MS = 2100
+
+/** Host only: steps the lobby's word length to `n` with the Letras stepper. */
+export async function setLobbyLetters(page, n) {
+  for (let i = 0; i < 6; i++) {
+    const current = Number(await page.textContent('.setting:has-text("Letras") .stepper span'))
+    if (current === n) return
+    await page.click(`.setting:has-text("Letras") [aria-label="${current < n ? 'Mais' : 'Menos'} letras"]`)
+    await wait(250)
+  }
+}
 
 // Helpers below import the app's own modules from the Vite dev server, so they
 // always match the current word lists and seeding.
@@ -110,24 +120,26 @@ export function todaysAnswers(page, mode) {
     const modes = await import(`${base}src/game/modes.ts`)
     const accents = await import(`${base}src/engine/accents.ts`)
     const m = modes.DAILY_MODES[mode]
-    return seed
-      .pickWords(words.getDictionary(5).answers, seed.getDateKey() + m.seedSuffix, m.spec.boards)
-      .map(accents.stripAccents)
+    const dateKey = seed.getDateKey()
+    const spec = m.specFor(dateKey)
+    const dict = await words.loadDictionary(spec.wordLength)
+    return seed.pickWords(dict.answers, dateKey + m.seedSuffix, spec.boards).map(accents.stripAccents)
   }, mode)
 }
 
-/** `count` valid words that aren't in `exclude` (for wrong guesses). */
-export function validWords(page, count, exclude = []) {
+/** `count` valid words of `wordLength` letters that aren't in `exclude` (for wrong guesses). */
+export function validWords(page, count, exclude = [], wordLength = 5) {
   return page.evaluate(
-    async ([count, exclude]) => {
+    async ([count, exclude, wordLength]) => {
       const base = new URL(document.baseURI).pathname
       const words = await import(`${base}src/data/words.ts`)
       const accents = await import(`${base}src/engine/accents.ts`)
-      const pool = words.getDictionary(5).answers.map(accents.stripAccents).filter((w) => !exclude.includes(w))
+      const dict = await words.loadDictionary(wordLength)
+      const pool = dict.answers.map(accents.stripAccents).filter((w) => !exclude.includes(w))
       const step = Math.floor(pool.length / count)
       return Array.from({ length: count }, (_, i) => pool[i * step])
     },
-    [count, exclude],
+    [count, exclude, wordLength],
   )
 }
 
@@ -149,7 +161,9 @@ export function solveVersus(page) {
         })),
       )
       .filter((row) => row.length && row.every((t) => t.state))
-    let candidates = words.getDictionary(5).answers.map(accents.stripAccents)
+    // The board's own width gives the lobby's word length.
+    const wordLength = document.querySelector('.versus-boards .tile-row')?.querySelectorAll('.tile').length ?? 5
+    let candidates = (await words.loadDictionary(wordLength)).answers.map(accents.stripAccents)
     for (const row of rows) {
       const word = row.map((t) => t.letter).join('')
       const pattern = row.map((t) => t.state).join()

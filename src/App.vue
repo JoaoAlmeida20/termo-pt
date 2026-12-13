@@ -134,6 +134,7 @@ const modes = computed<ModeId[]>(() => [
   'termo',
   'dueto',
   'quarteto',
+  'sortido',
   ...(versusUrl ? (['versus'] as const) : []),
   // Playground for any shape, `npm run dev` only.
   ...(import.meta.env.DEV ? (['treino'] as const) : []),

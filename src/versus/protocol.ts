@@ -2,7 +2,7 @@
 // Pure types + tiny helpers only: no Vue, no DOM, no Workers APIs.
 import type { EvaluatedGuess } from '../engine/types'
 
-export const PROTOCOL_VERSION = 3
+export const PROTOCOL_VERSION = 4
 
 export const LIMITS = {
   /** Everyone in a lobby, including those spectating a round they joined mid-way. */
@@ -19,6 +19,8 @@ export const LIMITS = {
 export const BEST_OF = [1, 3, 5] as const
 export type BestOf = (typeof BEST_OF)[number]
 export const MAX_GUESSES_RANGE = [4, 10] as const
+/** Word lengths with lists in src/data (the server bundles exactly these). */
+export const WORD_LENGTHS = [3, 4, 5, 6, 7, 8] as const
 
 // Lobby codes: no 0/O/1/I to avoid misreading.
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -165,8 +167,8 @@ export function parseClientMessage(raw: string): ClientMessage | null {
         settings.maxGuesses = n
       }
       if ('wordLength' in s) {
-        if (typeof s.wordLength !== 'number' || !Number.isInteger(s.wordLength)) return null
-        settings.wordLength = s.wordLength
+        if (!(WORD_LENGTHS as readonly unknown[]).includes(s.wordLength)) return null
+        settings.wordLength = s.wordLength as number
       }
       return { t: 'configure', settings }
     }

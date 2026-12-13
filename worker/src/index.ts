@@ -2,10 +2,20 @@
 // Object per lobby. All game rules live in lobby.ts; this file only does I/O:
 // sockets, storage, alarms.
 import { DurableObject } from 'cloudflare:workers'
-import answersRaw from '../../src/data/answers.txt'
-import validRaw from '../../src/data/valid.txt'
+import answers3 from '../../src/data/answers-3.txt'
+import valid3 from '../../src/data/valid-3.txt'
+import answers4 from '../../src/data/answers-4.txt'
+import valid4 from '../../src/data/valid-4.txt'
+import answers5 from '../../src/data/answers.txt'
+import valid5 from '../../src/data/valid.txt'
+import answers6 from '../../src/data/answers-6.txt'
+import valid6 from '../../src/data/valid-6.txt'
+import answers7 from '../../src/data/answers-7.txt'
+import valid7 from '../../src/data/valid-7.txt'
+import answers8 from '../../src/data/answers-8.txt'
+import valid8 from '../../src/data/valid-8.txt'
 import { createDictionary, type Dictionary } from '../../src/engine/dictionary'
-import { normalizeCode, parseClientMessage, type ServerMessage, type ErrorCode } from '../../src/versus/protocol'
+import { WORD_LENGTHS, normalizeCode, parseClientMessage, type ServerMessage, type ErrorCode } from '../../src/versus/protocol'
 import { Lobby, createLobbyState, type LobbyState, type Effect } from './lobby'
 
 export interface Env {
@@ -13,7 +23,24 @@ export interface Env {
   ALLOWED_ORIGINS: string
 }
 
-const dictionaries = new Map<number, Dictionary>([[5, createDictionary(answersRaw, validRaw)]])
+// One import per entry of WORD_LENGTHS (Wrangler bundles text modules, but has no glob import).
+const LISTS: Record<(typeof WORD_LENGTHS)[number], [string, string]> = {
+  3: [answers3, valid3],
+  4: [answers4, valid4],
+  5: [answers5, valid5],
+  6: [answers6, valid6],
+  7: [answers7, valid7],
+  8: [answers8, valid8],
+}
+// Built on first use per length, so a lobby only pays for the lists it plays.
+const dictionaries = new Map<number, Dictionary>()
+function dictionary(n: number): Dictionary | undefined {
+  const lists = LISTS[n as keyof typeof LISTS]
+  if (!lists) return undefined
+  let d = dictionaries.get(n)
+  if (!d) dictionaries.set(n, (d = createDictionary(...lists)))
+  return d
+}
 
 function isAllowedOrigin(origin: string | null, env: Env): boolean {
   if (!origin) return true // non-browser clients can't be restricted by Origin anyway
@@ -77,7 +104,7 @@ export class LobbyRoom extends DurableObject<Env> {
     return new Lobby(state, {
       now: () => Date.now(),
       random: () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32,
-      dictionary: (n) => dictionaries.get(n),
+      dictionary,
     })
   }
 

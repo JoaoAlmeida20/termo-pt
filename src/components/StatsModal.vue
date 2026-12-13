@@ -4,7 +4,7 @@ import type { PlayerStats, GameStatus } from '../engine/types'
 import { Skull, ArrowRight } from '@lucide/vue'
 import ModalOverlay from './ModalOverlay.vue'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   stats: PlayerStats
   gameStatus: GameStatus
   guessCount: number
@@ -16,7 +16,9 @@ const props = defineProps<{
   minGuesses: number
   /** Label of the mode to play next, offered when the modal opens at the end of a game. */
   nextMode?: string | null
-}>()
+  /** Off for modes whose number of tries changes daily (Sortido). */
+  showDistribution?: boolean
+}>(), { nextMode: null, showDistribution: true })
 
 defineEmits<{
   close: []
@@ -106,8 +108,8 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <h3 class="dist-title">Distribuição</h3>
-    <div class="distribution">
+    <h3 v-if="showDistribution" class="dist-title">Distribuição</h3>
+    <div v-if="showDistribution" class="distribution">
       <div
         v-for="[guesses, count] in distribution"
         :key="guesses"

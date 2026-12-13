@@ -23,7 +23,8 @@ export function recordResult(
   next.gamesPlayed++
   if (won) {
     next.gamesWon++
-    next.guessDistribution[guessCount - 1]++
+    // Modes whose tries change daily (Sortido) keep no distribution: an empty array.
+    if (guessCount <= next.guessDistribution.length) next.guessDistribution[guessCount - 1]++
     next.currentStreak = stats.lastPlayedDate === previousDateKey(dateKey) ? stats.currentStreak + 1 : 1
     next.maxStreak = Math.max(next.maxStreak, next.currentStreak)
   } else {

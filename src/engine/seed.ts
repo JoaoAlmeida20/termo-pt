@@ -24,6 +24,11 @@ export function pickWords(list: string[], key: string, count: number): string[] 
   return pickWordsWith(list, makePrng(hashToSeed(key)), count)
 }
 
+/** A [0, 1) random source seeded by `key` (same stream as pickWords uses). */
+export function seededRandom(key: string): () => number {
+  return makePrng(hashToSeed(key))
+}
+
 /** Picks `count` distinct words using any [0, 1) random source. */
 export function pickWordsWith(list: string[], random: () => number, count: number): string[] {
   if (count > list.length) throw new Error(`cannot pick ${count} words from ${list.length}`)

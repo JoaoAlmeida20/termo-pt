@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { evaluateGuess } from '../evaluate'
-import { gameStatus, boardStatuses, boardGuesses, defaultMaxGuesses, recommendedTries } from '../game'
+import { gameStatus, boardStatuses, boardGuesses, defaultMaxGuesses, recommendedTries, emojiGrid } from '../game'
 import type { Row } from '../types'
 
 const answers = ['corar', 'termo']
@@ -33,6 +33,16 @@ describe('game status', () => {
     const rows = [row('corar'), row('pulga'), row('pulga')]
     expect(gameStatus(spec, rows)).toBe('lost')
     expect(boardStatuses(spec, rows)).toEqual(['won', 'lost'])
+  })
+
+  it('shares boards side by side, wrapping into blocks when asked', () => {
+    const rows = [row('pulga'), row('corar')]
+    expect(emojiGrid(rows).split('\n')).toHaveLength(2)
+    const four: Row[] = rows.map((r) => ({ evaluations: [...r.evaluations, ...r.evaluations] }))
+    expect(emojiGrid(four)).not.toContain('\n\n')
+    const blocks = emojiGrid(four, 2).split('\n\n')
+    expect(blocks).toHaveLength(2)
+    expect(blocks[0]).toBe(emojiGrid(rows))
   })
 
   it('stops showing guesses on a board after it was solved', () => {

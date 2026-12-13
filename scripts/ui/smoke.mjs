@@ -105,6 +105,30 @@ async function daily(viewport, theme) {
   await wait(REVEAL_MS)
   await snap(page, at('quarteto-mid'))
 
+  // Sortido: today's shape (toast on first open), its help, mid-game, then a win
+  await switchMode(page, 'sortido')
+  await wait(300)
+  await snap(page, at('sortido-fresh'))
+  await page.click('[aria-label="Ajuda"]')
+  await wait(350)
+  await snap(page, at('sortido-help'))
+  await page.keyboard.press('Escape')
+  await wait(300)
+  const sortidoAnswers = await todaysAnswers(page, 'sortido')
+  const [sortidoMiss] = await validWords(page, 1, sortidoAnswers, sortidoAnswers[0].length)
+  await guess(page, sortidoMiss)
+  await wait(REVEAL_MS)
+  await snap(page, at('sortido-mid'))
+  for (const w of sortidoAnswers) {
+    await guess(page, w)
+    await wait(REVEAL_MS)
+  }
+  await wait(400)
+  await page.waitForSelector('.modal', { timeout: 6000 })
+  await wait(300)
+  await snap(page, at('sortido-won-stats'))
+  await page.keyboard.press('Escape')
+
   await context.close()
 }
 

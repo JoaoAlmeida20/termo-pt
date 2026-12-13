@@ -1,7 +1,8 @@
 # AGENTS.md
 
 European Portuguese Wordle clone: Vue 3 + Vite static site (GitHub Pages) with daily modes
-(Termo, Dueto, Quarteto) and an online Versus mode backed by a Cloudflare Worker (`worker/`).
+(Termo, Dueto, Quarteto, and Sortido, whose shape changes every day) and an online Versus mode
+backed by a Cloudflare Worker (`worker/`). Words have 5 letters, except in Sortido and Versus (3 to 8).
 
 ## Commands
 
@@ -29,7 +30,8 @@ in a headless installed browser (Edge, then Chrome; override with `PW_CHANNEL`).
    `-- --only=daily|versus --viewports=small,mobile,desktop --themes=light,dark`.
 3. Open the PNGs to inspect them.
 
-`npm run shots:rooms` covers versus at every room size (2 to 8 players, `-- --sizes=4,8` to narrow):
+`npm run shots:rooms` covers versus at every room size (2 to 8 players, `-- --sizes=4,8` to narrow,
+`-- --letters=8` for another word length):
 lobby, round, a mid-round joiner (the "room full" error at 8) and round results, on phone and desktop,
 as JPEGs plus a `manifest.json` in `ui-shots/rooms/`. It takes several minutes.
 
@@ -42,6 +44,9 @@ contexts for multiplayer, and take screenshots mid-animation where timing matter
 ## Things that must not change by accident
 
 - `src/engine/seed.ts` and each mode's `seedSuffix` pick everyone's daily words.
+- `src/game/sortido.ts` picks everyone's Sortido shape (`SORTIDO_EDITIONS`, the draw order,
+  `recommendedTries` in `src/engine/game.ts`). Change it only by adding an edition from a future
+  date; `sortido.test.ts` holds published shapes and checks every shape fits a 360×640 phone.
 - The localStorage keys in `src/game/modes.ts` and `src/storage/storage.ts` hold players'
   saved games and stats.
 - `src/versus/protocol.ts` is shared by the client and the worker. Bump `PROTOCOL_VERSION`

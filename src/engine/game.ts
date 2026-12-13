@@ -64,8 +64,21 @@ export function boardGuesses(rows: Row[], board: number): EvaluatedGuess[] {
 
 const EMOJI = { correct: '\u{1f7e9}', present: '\u{1f7e8}', absent: '⬛' } as const
 
-export function emojiGrid(rows: Row[]): string {
-  return rows
-    .map((r) => r.evaluations.map((ev) => ev.letters.map((l) => EMOJI[l.state]).join('')).join(' '))
-    .join('\n')
+/** Rows of coloured squares, boards side by side; at most `perLine` boards across (then another block). */
+export function emojiGrid(rows: Row[], perLine = Infinity): string {
+  const boards = rows[0]?.evaluations.length ?? 0
+  const blocks: string[] = []
+  for (let first = 0; first < boards; first += Math.min(perLine, boards)) {
+    blocks.push(
+      rows
+        .map((r) =>
+          r.evaluations
+            .slice(first, first + perLine)
+            .map((ev) => ev.letters.map((l) => EMOJI[l.state]).join(''))
+            .join(' '),
+        )
+        .join('\n'),
+    )
+  }
+  return blocks.join('\n\n')
 }

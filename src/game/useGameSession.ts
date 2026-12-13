@@ -22,9 +22,14 @@ export interface GameSessionOptions {
 
 export type SubmitOutcome = 'accepted' | 'incomplete' | 'invalid' | 'rejected' | 'blocked'
 
-/** Duration of the flip animation for a full row, in ms (tiles flip 300ms apart). */
+/** Time between neighbouring tiles' flips: 300ms, quicker for long words so a row never takes longer than 5 letters. */
+export function flipStep(wordLength: number): number {
+  return wordLength <= 5 ? 300 : Math.round(1200 / (wordLength - 1))
+}
+
+/** Duration of the flip animation for a full row, in ms. */
 export function flipDuration(wordLength: number): number {
-  return (wordLength - 1) * 300 + 600
+  return (wordLength - 1) * flipStep(wordLength) + 600
 }
 
 /**

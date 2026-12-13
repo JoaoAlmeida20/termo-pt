@@ -190,12 +190,23 @@ const wideLayout = computed(() => {
     const per = Math.ceil(side.length / Math.ceil(side.length / rows))
     return Array.from({ length: Math.ceil(side.length / per) }, (_, i) => side.slice(i * per, (i + 1) * per))
   }
+  const rightCols = columns(right)
+  const leftCols = columns(left)
+  // My board sits between the sides: as large as the height allows, but narrow
+  // enough that the widest side still fits next to it (long words).
+  const wl = wordLength.value
+  const opponentW = Math.max(80, wl * (tile + 2) - 2)
+  const sideW = Math.max(rightCols.length, leftCols.length) * (opponentW + 20)
+  const own = Math.floor(Math.min(ownTile(top ? topHeight(topTile ?? 12) : 0), (vp.width.value - 2 * (sideW + 42)) / wl - 4))
+  const ownW = wl * own + (wl - 1) * 4
   return {
     top,
     topTile: topTile ?? 12,
-    right: columns(right),
-    left: columns(left),
+    right: rightCols,
+    left: leftCols,
     style: { '--tile-size': `${tile}px`, height: `${available}px` },
+    /** 5 letters: 296px board → sides 190px from the centre, as before. */
+    ownVars: { '--own-max': `${own}px`, '--side-offset': `${Math.round(ownW / 2 + 42)}px` },
   }
 })
 const opponentsHeight = computed(() => {
@@ -240,7 +251,10 @@ function rename(name: string) {
 </script>
 
 <template>
-  <div class="versus" :style="{ '--opponents-height': `${opponentsHeight}px` }">
+  <div
+    class="versus"
+    :style="{ '--opponents-height': `${opponentsHeight}px`, ...(wide && opponents.length && !spectating ? wideLayout.ownVars : {}) }"
+  >
     <div v-if="showBar" class="versus-bar">
       <span class="bar-code" title="Sala">{{ code }}</span>
       <span class="bar-round">{{ roundLabel }}</span>
@@ -369,6 +383,7 @@ function rename(name: string) {
 .versus :deep(.boards--single) {
   --tile-size: min(
     56px,
+    var(--own-max, 56px),
     calc((100vw - 60px) / var(--wl)),
     calc((79dvh - 150px - var(--opponents-height)) / var(--mg))
   );
@@ -429,12 +444,12 @@ function rename(name: string) {
 }
 
 .side--right {
-  left: calc(50% + 190px);
+  left: calc(50% + var(--side-offset, 190px));
 }
 
 /* Columns grow outwards (to the left) on the left side. */
 .side--left {
-  right: calc(50% + 190px);
+  right: calc(50% + var(--side-offset, 190px));
   flex-direction: row-reverse;
 }
 

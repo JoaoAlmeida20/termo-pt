@@ -76,7 +76,9 @@ const layout = useBoardGrid({
 })
 
 const settingsSummary = computed(() =>
-  phase.value === 'matchOver' ? `MD${props.lobby.settings.bestOf} · ${props.lobby.settings.maxGuesses} tentativas` : '',
+  phase.value === 'matchOver'
+    ? `MD${props.lobby.settings.bestOf} · ${props.lobby.settings.wordLength} letras · ${props.lobby.settings.maxGuesses} tentativas`
+    : '',
 )
 </script>
 

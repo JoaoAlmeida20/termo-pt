@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { LetterState } from '../engine/types'
 import { DAILY_MODES, isDailyMode, type ModeId } from '../game/modes'
+import { getDateKey } from '../engine/seed'
 import ModalOverlay from './ModalOverlay.vue'
 import Tile from './Tile.vue'
 
@@ -12,11 +13,18 @@ defineEmits<{
 }>()
 
 const daily = computed(() => (isDailyMode(props.mode) ? DAILY_MODES[props.mode] : null))
+/** Today's shape of a daily mode (Sortido's changes every day). */
+const spec = computed(() => daily.value?.specFor(getDateKey()) ?? null)
 
 const intro = computed(() => {
-  const d = daily.value
-  if (!d) return 'Todos recebem a mesma palavra. Ganha quem acertar primeiro.'
-  const { boards, maxGuesses } = d.spec
+  const s = spec.value
+  if (props.mode === 'treino') return 'Treino: escolhe o número de palavras, letras e tentativas nas definições.'
+  if (!s) return 'Todos recebem a mesma palavra. Ganha quem acertar primeiro.'
+  const { boards, wordLength, maxGuesses } = s
+  if (daily.value?.variable) {
+    const words = boards === 1 ? 'uma palavra' : `${boards} palavras`
+    return `Todos os dias um formato diferente. Hoje: ${words} de ${wordLength} letras, em ${maxGuesses} tentativas.`
+  }
   if (boards === 1) return `Adivinha a palavra em ${maxGuesses} tentativas.`
   return `Adivinha ${boards} palavras ao mesmo tempo, em ${maxGuesses} tentativas. Cada tentativa conta para todos os quadros.`
 })
@@ -32,9 +40,12 @@ const examples: { word: string; at: number; state: LetterState; text: string }[]
   <ModalOverlay @close="$emit('close')">
     <h2 class="help-title">Como jogar</h2>
     <p>{{ intro }}</p>
-    <p>Cada tentativa tem de ser uma palavra válida de 5 letras. As cores mostram o quão perto estás.</p>
-    <p v-if="daily && daily.spec.boards > 1">No teclado, cada tecla divide-se em {{ daily.spec.boards }} cores, uma por quadro.</p>
-    <p v-if="!daily">O anfitrião escolhe o número de rondas e de tentativas.</p>
+    <p>
+      Cada tentativa tem de ser uma palavra válida{{ spec ? ` de ${spec.wordLength} letras` : '' }}. As cores mostram o
+      quão perto estás.
+    </p>
+    <p v-if="spec && spec.boards > 1">No teclado, cada tecla divide-se em {{ spec.boards }} cores, uma por quadro.</p>
+    <p v-if="mode === 'versus'">O anfitrião escolhe o número de rondas, de letras e de tentativas.</p>
 
     <div class="examples">
       <template v-for="ex in examples" :key="ex.word">

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import type { EvaluatedGuess, GameSpec, GameStatus } from '../engine/types'
+import { fitBoards } from '../game/layout'
 import GameBoard from './GameBoard.vue'
 
 const emit = defineEmits<{ 'cursor-jump': [index: number] }>()
@@ -16,25 +17,48 @@ const props = defineProps<{
   bounceRows: number[]
 }>()
 
-// Layout: 1 board alone; 2 side by side; more → 2 columns on narrow screens, 4 on wide.
-const layoutVars = computed(() => {
+const singleVars = computed(() => ({ '--wl': props.spec.wordLength, '--mg': props.spec.maxGuesses }))
+
+// Several boards: measure the space left between header and keyboard and fit the
+// boards to it exactly (see fitBoards), so nothing ever scrolls.
+const area = ref<HTMLElement | null>(null)
+const size = ref<{ width: number; height: number } | null>(null)
+let observer: ResizeObserver | null = null
+
+onMounted(() => {
+  if (!area.value) return
+  observer = new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect
+    size.value = { width, height }
+  })
+  observer.observe(area.value)
+})
+onUnmounted(() => observer?.disconnect())
+
+const multiVars = computed(() => {
+  if (!size.value) return { visibility: 'hidden' as const }
   const n = props.spec.boards
-  const colsNarrow = n === 1 ? 1 : 2
-  const colsWide = n <= 2 ? n : 4
+  const fit = fitBoards({
+    count: n,
+    wordLength: props.spec.wordLength,
+    maxGuesses: props.spec.maxGuesses,
+    width: size.value.width,
+    height: size.value.height,
+    maxTile: n <= 2 ? 62 : 52,
+  })
   return {
-    '--wl': props.spec.wordLength,
-    '--mg': props.spec.maxGuesses,
-    '--cols-narrow': colsNarrow,
-    '--cols-wide': colsWide,
-    '--rows-narrow': Math.ceil(n / colsNarrow),
-    '--rows-wide': Math.ceil(n / colsWide),
-    '--tile-max': n <= 2 ? '62px' : '52px',
+    '--tile-size': `${fit.tile}px`,
+    '--tile-gap': `${fit.gap}px`,
+    '--board-pad': `${fit.pad}px`,
+    '--col-gap': `${fit.colGap}px`,
+    '--row-gap': `${fit.rowGap}px`,
+    '--grid-w': `${fit.gridW}px`,
   }
 })
 </script>
 
 <template>
-  <div v-if="spec.boards === 1" class="boards boards--single" :style="layoutVars">
+  <div v-if="spec.boards === 1" class="boards boards--single" :style="singleVars">
     <GameBoard
       :guesses="boards[0]"
       :current-letters="currentLetters"
@@ -48,20 +72,22 @@ const layoutVars = computed(() => {
       @cursor-jump="emit('cursor-jump', $event)"
     />
   </div>
-  <div v-else class="boards boards--multi" :style="layoutVars">
-    <div v-for="(guesses, b) in boards" :key="b" class="board-cell">
-      <GameBoard
-        :guesses="guesses"
-        :current-letters="currentLetters"
-        :cursor-position="cursorPosition"
-        :word-length="spec.wordLength"
-        :max-guesses="spec.maxGuesses"
-        :shake-row="shakeRow"
-        :reveal-row="revealRow"
-        :bounce-row="bounceRows[b]"
-        :status="boardStatuses[b]"
-        @cursor-jump="emit('cursor-jump', $event)"
-      />
+  <div v-else ref="area" class="boards boards--multi">
+    <div class="boards-grid" :style="multiVars">
+      <div v-for="(guesses, b) in boards" :key="b" class="board-cell">
+        <GameBoard
+          :guesses="guesses"
+          :current-letters="currentLetters"
+          :cursor-position="cursorPosition"
+          :word-length="spec.wordLength"
+          :max-guesses="spec.maxGuesses"
+          :shake-row="shakeRow"
+          :reveal-row="revealRow"
+          :bounce-row="bounceRows[b]"
+          :status="boardStatuses[b]"
+          @cursor-jump="emit('cursor-jump', $event)"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -76,47 +102,34 @@ const layoutVars = computed(() => {
   --tile-size: min(62px, calc((100vw - 60px) / var(--wl)), calc((79dvh - 140px) / var(--mg)));
 }
 
-/*
- * Tile size = the smallest of: a cap, the column width / word length, and the
- * available height / (board rows × guesses). For 2 and 4 boards of 5 letters this
- * reproduces the original dueto/quarteto sizes.
- */
+/* The area takes whatever the header and keyboard leave; its content never sizes it. */
 .boards--multi {
-  --cols: var(--cols-narrow);
-  --grid-rows: var(--rows-narrow);
   flex: 1 1 0;
-  display: grid;
-  /* Columns hug the boards and sit centred, so wide screens don't spread them apart. */
-  grid-template-columns: repeat(var(--cols), auto);
-  justify-content: center;
+  min-height: 0;
   width: 100%;
   padding: 4px 8px;
-  gap: 8px max(8px, calc(var(--tile-size) * 0.6));
-  --tile-size: min(
-    var(--tile-max),
-    calc((100vw / var(--cols) - (20px + 40px / var(--cols))) / var(--wl)),
-    calc((85dvh - (71px + 60px * var(--grid-rows))) / (var(--grid-rows) * var(--mg)))
-  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 
-@media (min-width: 600px) {
-  .boards--multi {
-    --cols: var(--cols-wide);
-    --grid-rows: var(--rows-wide);
-  }
+/* Wraps at the fitted column count; a shorter last row stays centred. */
+.boards-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--row-gap) var(--col-gap);
+  /* +1px: sub-pixel rounding must not wrap a board early. */
+  width: calc(var(--grid-w) + 1px);
 }
 
 .board-cell {
   display: flex;
   flex-direction: column;
-  min-height: 0;
 }
 
-/* Two columns with an odd count (3 boards): the last one sits alone, centred under the pair. */
-@media (max-width: 599px) {
-  .board-cell:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-    justify-self: center;
-  }
+.board-cell :deep(.board) {
+  padding: var(--board-pad) 0;
 }
 </style>

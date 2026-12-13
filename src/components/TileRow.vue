@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { EvaluatedLetter } from '../engine/types'
+import { flipStep } from '../game/useGameSession'
 import Tile from './Tile.vue'
 
 const emit = defineEmits<{ 'cursor-jump': [index: number] }>()
@@ -27,7 +28,7 @@ function getTileProps(index: number) {
       letter: props.letters[index].letter,
       state: props.letters[index].state,
       reveal: props.reveal,
-      delay: index * 300,
+      delay: index * flipStep(props.wordLength),
       bounce: props.bounce,
       bounceDelay: index * 100,
       isCursor: false,

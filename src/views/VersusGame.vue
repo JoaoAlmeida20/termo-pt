@@ -145,13 +145,24 @@ const wide = computed(() => vp.width.value >= 900)
 const maxGuesses = computed(() => lobby.value?.settings.maxGuesses ?? 6)
 const wordLength = computed(() => lobby.value?.settings.wordLength ?? 5)
 
+/**
+ * Crowded strip cells: wide enough for the name (78px) and for the board itself, so
+ * long words don't run into each other. Long words get smaller tiles while that
+ * saves a row (4 a row is what 5 letters fit on a phone).
+ */
+const STRIP_GAP = 14
 const strip = computed(() => {
   const n = opponents.value.length
   const crowded = n > 3
-  const tile = crowded ? 9 : 11
-  const rows = crowded ? Math.ceil(n / Math.max(1, Math.floor((vp.width.value - 16) / 88))) : 1
+  const wl = wordLength.value
+  const cellW = (t: number) => Math.max(78, wl * (t + 2) - 2)
+  const perRow = (t: number) => Math.max(1, Math.floor((vp.width.value - 16 + STRIP_GAP) / (cellW(t) + STRIP_GAP)))
+  const rowsAt = (t: number) => Math.ceil(n / perRow(t))
+  // Largest tile (9 → 7px) among those that need the fewest rows.
+  const tile = crowded ? [9, 8, 7].reduce((best, t) => (rowsAt(t) < rowsAt(best) ? t : best)) : 11
+  const rows = crowded ? rowsAt(tile) : 1
   const height = n ? rows * (18 + maxGuesses.value * (tile + 2)) + (rows - 1) * 6 + 8 : 0
-  return { crowded, tile, height }
+  return { crowded, tile, height, cellW: cellW(tile) }
 })
 
 /**
@@ -303,7 +314,12 @@ function rename(name: string) {
             </div>
           </div>
         </template>
-        <div v-else class="opponents" :class="{ 'opponents--crowded': strip.crowded }" :style="{ '--tile-size': `${strip.tile}px` }">
+        <div
+          v-else
+          class="opponents"
+          :class="{ 'opponents--crowded': strip.crowded }"
+          :style="{ '--tile-size': `${strip.tile}px`, '--cell-w': `${strip.cellW}px` }"
+        >
           <OpponentBoard
             v-for="p in opponents"
             :key="p.id"
@@ -428,11 +444,12 @@ function rename(name: string) {
 /* Many opponents on a phone: wrap into rows of fixed-width cells so names stay readable. */
 .opponents--crowded {
   flex-wrap: wrap;
-  gap: 6px 10px;
+  /* Column gap: STRIP_GAP in the script. */
+  gap: 6px 14px;
 }
 
 .opponents--crowded > * {
-  width: 78px;
+  width: var(--cell-w, 78px);
 }
 
 .side {

@@ -4,6 +4,10 @@
 
 Inspired by [Termo](https://term.ooo), a version of Wordle for Brazilian Portuguese created by [Fernando Serboncini](https://fserb.com).
 
+## Definitions
+
+Press and hold a played row to see the word's definition. Definitions are fetched from the Portuguese Wiktionary, [Wikcionário](https://pt.wiktionary.org/), through the [MediaWiki API](https://pt.wiktionary.org/w/api.php), and are shown shortened, under the [Creative Commons Attribution-ShareAlike 4.0 License](https://creativecommons.org/licenses/by-sa/4.0/) (CC BY-SA 4.0). Each definition links to its Wiktionary page, and to [Priberam](https://dicionario.priberam.org/) and [Infopédia](https://www.infopedia.pt/dicionarios/lingua-portuguesa).
+
 ## Word List
 
 The word lists (`corpus/`, built by `corpus/experiments/2026-10-16-autostudy/`) combine European Portuguese dictionaries and frequency corpora. Accepted guesses come from the dictionaries; answers are the most familiar words, ranked by frequency in subtitles and other corpora, with conjugated verb forms, proper nouns and foreign loans filtered out.

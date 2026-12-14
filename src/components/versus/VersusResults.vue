@@ -7,6 +7,7 @@ import OpponentBoard from './OpponentBoard.vue'
 import PlayerList from './PlayerList.vue'
 import VersusSettings from './VersusSettings.vue'
 import VersusActions from './VersusActions.vue'
+import { openAnswerDefinition } from '../../composables/useDefinition'
 
 const props = defineProps<{
   lobby: LobbyView
@@ -99,7 +100,8 @@ const settingsSummary = computed(() =>
           {{ phase === 'matchOver' ? `${roundWinner.id === me?.id ? 'Acertaste' : `${roundWinner.name} acertou`} em` : 'Em' }}
           {{ formatDuration(last.timeMs ?? 0) }} · {{ guessCount }} {{ guessCount === 1 ? 'tentativa' : 'tentativas' }} ·
         </template>
-        A palavra era <strong class="answer">{{ last.answer }}</strong>
+        A palavra era
+        <button v-blur-on-click class="answer" :aria-label="`${last.answer}: ver definição`" @click="openAnswerDefinition(last.answer)">{{ last.answer }}</button>
       </p>
     </header>
 
@@ -192,6 +194,12 @@ const settingsSummary = computed(() =>
 }
 
 .answer {
+  background: none;
+  padding: 0;
+  color: var(--color-link);
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;

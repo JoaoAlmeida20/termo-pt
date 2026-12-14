@@ -99,6 +99,16 @@ const REFERENCES: Reference[] = [
           conjugadas, nomes próprios e estrangeirismos.
         </p>
 
+        <h2>Definições</h2>
+        <p>
+          Mantém premida uma linha jogada para ver a definição da palavra. As definições vêm do
+          <a href="https://pt.wiktionary.org/" target="_blank" rel="noopener">Wikcionário</a>, resumidas, com licença
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt" target="_blank" rel="noopener">CC BY-SA 4.0</a>.
+          Há também ligações para o
+          <a href="https://dicionario.priberam.org/" target="_blank" rel="noopener">Priberam</a> e a
+          <a href="https://www.infopedia.pt/dicionarios/lingua-portuguesa" target="_blank" rel="noopener">Infopédia</a>.
+        </p>
+
         <h2>Fontes</h2>
         <ul class="sources">
           <li v-for="s in SOURCES" :key="s.name">

@@ -63,6 +63,7 @@ const examples: { word: string; at: number; state: LetterState; text: string }[]
 
     <div class="accent-note">
       <p>Acentos e ç são preenchidos automaticamente: escreve "cacao" para "cação".</p>
+      <p>Mantém premida uma linha jogada para ver a definição da palavra.</p>
     </div>
   </ModalOverlay>
 </template>

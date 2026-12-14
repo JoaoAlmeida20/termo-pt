@@ -10,6 +10,8 @@ import { normalizeCode, randomCode, type ErrorCode } from './versus/protocol'
 import AppHeader from './components/AppHeader.vue'
 import HelpModal from './components/HelpModal.vue'
 import ConfirmModal from './components/ConfirmModal.vue'
+import DefinitionModal from './components/DefinitionModal.vue'
+import { definitionTarget, closeDefinition } from './composables/useDefinition'
 import ToastStack from './components/ToastStack.vue'
 import AboutPage from './views/AboutPage.vue'
 import VersusMenu from './components/versus/VersusMenu.vue'
@@ -229,6 +231,13 @@ function result(mode: ModeId): 'won' | 'lost' | null {
     cancel-label="Ficar"
     @confirm="switchToDaily(pendingMode)"
     @cancel="pendingMode = null"
+  />
+  <!-- Above any other modal (e.g. opened from the results); closes on its own. -->
+  <DefinitionModal
+    v-if="definitionTarget"
+    :word="definitionTarget.word"
+    :states="definitionTarget.states"
+    @close="closeDefinition"
   />
   <ToastStack />
 </template>

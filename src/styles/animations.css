@@ -85,6 +85,58 @@
   animation: shake 0.6s ease;
 }
 
+/* Scroll boxes without a scrollbar (see useScrollEdges): an edge with more content
+   past it fades out. Registered so the fade can ease in and out. */
+@property --fade-above {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-below {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.scroll-edges {
+  --fade-above: 0px;
+  --fade-below: 0px;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-above), #000 calc(100% - var(--fade-below)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-above), #000 calc(100% - var(--fade-below)), transparent);
+  transition: --fade-above 0.2s ease, --fade-below 0.2s ease;
+}
+
+.scroll-edges::-webkit-scrollbar {
+  display: none;
+}
+
+.scroll-edges--above {
+  --fade-above: 40px;
+}
+
+.scroll-edges--below {
+  --fade-below: 40px;
+}
+
+/* Holding a row for its definition (TileRow): each tile lifts and wobbles. */
+@keyframes hold-wobble {
+  from {
+    transform: translateY(-6%) rotate(-3deg);
+  }
+  to {
+    transform: translateY(-6%) rotate(3deg);
+  }
+}
+
+/* The same, without motion: each tile dims as it joins. */
+@keyframes hold-dim {
+  to {
+    opacity: 0.6;
+  }
+}
+
 /* Icon swaps (copy → check, waiting → ready): <Transition name="icon-swap" mode="out-in"> */
 /* out-in runs these back to back: a quick exit, then a slightly springy entrance (~240ms in all). */
 .icon-swap-leave-active {

@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import type { PlayerStats, GameStatus } from '../engine/types'
 import { Skull, ArrowRight } from '@lucide/vue'
 import ModalOverlay from './ModalOverlay.vue'
+import { openAnswerDefinition } from '../composables/useDefinition'
 
 const props = withDefaults(defineProps<{
   stats: PlayerStats
@@ -86,7 +87,10 @@ onUnmounted(() => {
 
     <div v-if="gameStatus === 'lost'" class="answer-reveal">
       {{ answers.length === 1 ? 'A palavra era' : 'As palavras eram' }}
-      <strong>{{ answers.join(', ') }}</strong>
+      <template v-for="(a, i) in answers" :key="a">
+        <template v-if="i">, </template>
+        <button v-blur-on-click class="answer-word" :aria-label="`${a}: ver definição`" @click="openAnswerDefinition(a)">{{ a }}</button>
+      </template>
     </div>
 
     <div class="stats-row">
@@ -266,6 +270,18 @@ onUnmounted(() => {
   margin-bottom: 16px;
   font-size: 16px;
   text-transform: uppercase;
+}
+
+/* Opens the word's definition over this modal. */
+.answer-word {
+  background: none;
+  padding: 0;
+  color: var(--color-link);
+  font-size: inherit;
+  font-weight: 800;
+  text-transform: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .bottom-row {
